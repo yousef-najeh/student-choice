@@ -1,0 +1,157 @@
+/* لوحة الإدارة: إضافات بسيطة فوق css/style.css (الجداول، النماذج، التنبيهات) */
+
+.admin-tabs {
+  margin-top: 18px;
+}
+
+.admin-section {
+  display: grid;
+  gap: 18px;
+}
+
+.admin-section h2 {
+  margin: 0 0 14px;
+}
+
+.admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0 18px;
+}
+
+.field textarea {
+  width: 100%;
+  min-height: 84px;
+  padding: 12px 14px;
+  border: 1.5px solid #dce5e8;
+  border-radius: 12px;
+  font: inherit;
+  resize: vertical;
+}
+
+.field .hint {
+  margin-top: 6px;
+  font-size: 0.82rem;
+  color: var(--muted, #6b7a86);
+}
+
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.admin-error {
+  display: none;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fdecee;
+  color: #a4161a;
+  font-weight: 600;
+}
+
+.admin-error.show {
+  display: block;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line, #e3e9ee);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 11px 14px;
+  text-align: start;
+  border-bottom: 1px solid var(--line, #e3e9ee);
+  vertical-align: middle;
+}
+
+.admin-table th {
+  background: var(--blue-pale, #f1f8ff);
+  color: var(--blue-dark, #104777);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.admin-table .row-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+
+.btn-sm {
+  min-height: 34px;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+}
+
+.btn-danger {
+  color: #a4161a;
+  background: #fdecee;
+  border-color: #f6c9cf;
+}
+
+.badge-ok,
+.badge-banned {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.badge-ok {
+  background: #e6f6ec;
+  color: #15803d;
+}
+
+.badge-banned {
+  background: #fdecee;
+  color: #a4161a;
+}
+
+.admin-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.admin-toast {
+  position: fixed;
+  inset-inline-start: 50%;
+  bottom: 24px;
+  z-index: 2000;
+  transform: translateX(50%);
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: var(--blue-deep, #0c3155);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 10px 30px rgba(12, 49, 85, 0.25);
+}
+
+.admin-toast.error {
+  background: #a4161a;
+}
+
+.choices.compact .choice {
+  padding: 8px 14px;
+  font-size: 0.9rem;
+}

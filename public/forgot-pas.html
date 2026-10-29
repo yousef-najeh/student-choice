@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>استعادة كلمة السر | Next Step</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+<body>
+  <div class="bg-pattern"></div>
+
+  <main class="auth-page">
+    <a class="auth-logo" href="index.html">
+      <span class="auth-logo-mark">NS</span>
+      <span>Next Step<span class="logo-star"> ✦</span></span>
+    </a>
+
+    <section class="auth-card">
+      <a class="auth-back" href="login.html">→ العودة لتسجيل الدخول</a>
+
+      <div class="auth-icon">↻</div>
+      <span class="auth-kicker">لا تقلق</span>
+      <h1>نسيتِ كلمة السر؟</h1>
+      <p class="auth-description">
+        أدخل بريدك الإلكتروني لطلب رابط استعادة كلمة السر.
+      </p>
+
+      <form id="forgotForm" novalidate>
+        <div class="auth-field">
+          <label for="email">البريد الإلكتروني</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            placeholder="example@email.com"
+            autocomplete="email"
+            required
+          >
+        </div>
+
+        <button class="auth-submit" type="submit">طلب استعادة كلمة السر</button>
+        <p class="auth-message" id="authMessage" role="status" aria-live="polite"></p>
+      </form>
+
+      <div class="auth-switch">
+        تذكرتِ كلمة السر؟
+        <a href="login.html">سجّل الدخول</a>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>

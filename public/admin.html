@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>لوحة الإدارة | Next Step</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/admin.css" />
+  </head>
+  <body>
+    <div class="bg-pattern"></div>
+    <header class="site-header">
+      <div class="nav-wrap">
+        <a class="logo" href="index.html">
+          <span class="logo-mark">NS</span>
+          Next Step
+        </a>
+        <button class="menu-toggle" type="button" data-menu>القائمة</button>
+        <nav class="nav-links" data-nav>
+          <a href="index.html">الرئيسية</a>
+          <a href="assess.html">اختبار التوجيه</a>
+          <a href="majors.html">التخصصات</a>
+          <a href="universities.html">الجامعات</a>
+          <a href="about.html">عن المشروع</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="page">
+      <section class="page-hero">
+        <span class="kicker">الإدارة</span>
+        <h1>لوحة الإدارة</h1>
+        <p class="muted">إدارة التخصصات والجامعات والمنح وحسابات الطلاب. التغييرات تظهر للطلاب مباشرة.</p>
+        <div class="filters admin-tabs" id="adminTabs">
+          <button type="button" class="active" data-tab="majors">التخصصات</button>
+          <button type="button" data-tab="colleges">الجامعات والكليات</button>
+          <button type="button" data-tab="scholarships">المنح</button>
+          <button type="button" data-tab="students">الطلاب</button>
+        </div>
+      </section>
+
+    <section class="section admin-section" id="tab-majors">
+      <div class="wizard-card" id="majorCard">
+        <h2>إضافة / تعديل تخصص</h2>
+        <div class="admin-error" id="majorError"></div>
+        <input type="hidden" id="majorId" />
+        <div class="admin-grid">
+          <div class="field">
+            <label>اسم التخصص</label>
+            <input type="text" id="majorName" />
+          </div>
+          <div class="field">
+            <label>المجال (التصنيف)</label>
+            <select id="majorField"></select>
+          </div>
+          <div class="field">
+            <label>الدرجة العلمية</label>
+            <select id="majorDegree"></select>
+          </div>
+          <div class="field">
+            <label>الأيقونة</label>
+            <input type="text" id="majorIcon" placeholder="🎓" />
+          </div>
+          <div class="field">
+            <label>مدة الدراسة</label>
+            <input type="text" id="majorDuration" placeholder="4 سنوات" />
+          </div>
+          <div class="field">
+            <label>الحد الأدنى التقريبي للمعدل</label>
+            <input type="number" id="majorMinGpa" min="0" max="100" step="0.1" />
+          </div>
+          <div class="field">
+            <label>مستوى التكلفة</label>
+            <select id="majorCost"></select>
+          </div>
+        </div>
+          <div class="field">
+            <label>نبذة</label>
+            <textarea id="majorSummary"></textarea>
+          </div>
+          <div class="field">
+            <label>مسارات مهنية</label>
+            <input type="text" id="majorCareers" />
+            <p class="hint">افصل بينها بفاصلة، مثال: مبرمج، محلل أنظمة</p>
+          </div>
+          <div class="field">
+            <label>فروع التوجيهي المقبولة</label>
+            <div class="choices compact" id="majorStreams"></div>
+            <p class="hint">إذا لم تختر أي فرع، يُعتبر التخصص مفتوحًا لكل الفروع.</p>
+          </div>
+          <div class="field">
+            <label>الاهتمامات المرتبطة</label>
+            <div class="choices compact" id="majorInterests"></div>
+          </div>
+          <div class="field">
+            <label>المهارات المرتبطة</label>
+            <div class="choices compact" id="majorSkills"></div>
+          </div>
+          <div class="field">
+            <label>الجامعات التي تقدّمه</label>
+            <div class="choices compact" id="majorUniversities"></div>
+          </div>
+        <div class="admin-actions">
+          <button type="button" class="btn btn-primary" data-save>حفظ التخصص</button>
+          <button type="button" class="btn btn-ghost" data-reset>مسح النموذج</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead><tr><th>التخصص</th><th>المجال</th><th>الجامعات</th><th>الحد الأدنى</th><th></th></tr></thead>
+          <tbody id="majorRows"></tbody>
+        </table>
+      </div>
+      <div class="admin-pager" id="majorPager"></div>
+    </section>
+
+    <section class="section admin-section" id="tab-colleges" style="display: none">
+      <div class="wizard-card" id="institutionCard">
+        <h2>إضافة / تعديل جامعة أو كلية</h2>
+        <div class="admin-error" id="institutionError"></div>
+        <input type="hidden" id="institutionId" />
+        <div class="admin-grid">
+          <div class="field">
+            <label>الاسم</label>
+            <input type="text" id="institutionName" />
+          </div>
+          <div class="field">
+            <label>النوع</label>
+            <input type="text" id="institutionType" placeholder="عامة، خاصة، كلية جامعية…" />
+          </div>
+          <div class="field">
+            <label>الموقع الرسمي</label>
+            <input type="text" id="institutionWebsite" placeholder="https://" dir="ltr" />
+          </div>
+          <div class="field">
+            <label>المنطقة</label>
+            <select id="institutionArea"><option value="">—</option><option value="westbank">الضفة الغربية</option><option value="gaza">غزة</option></select>
+          </div>
+          <div class="field">
+            <label>المدينة</label>
+            <select id="institutionCity"></select>
+          </div>
+          <div class="field">
+            <label>سنة التأسيس</label>
+            <input type="number" id="institutionFounded" min="1800" max="2100" />
+          </div>
+        </div>
+          <div class="field">
+            <label>نبذة</label>
+            <textarea id="institutionSummary"></textarea>
+          </div>
+          <div class="field">
+            <label>أبرز نقاط القوة</label>
+            <input type="text" id="institutionStrengths" />
+            <p class="hint">افصل بينها بفاصلة، مثال: هندسة، طب</p>
+          </div>
+        <div class="admin-actions">
+          <button type="button" class="btn btn-primary" data-save>حفظ</button>
+          <button type="button" class="btn btn-ghost" data-reset>مسح النموذج</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead><tr><th>الاسم</th><th>المدينة</th><th>المنطقة</th><th>الفروع</th><th>الكليات</th><th></th></tr></thead>
+          <tbody id="institutionRows"></tbody>
+        </table>
+      </div>
+      <div class="admin-pager" id="institutionPager"></div>
+      <div class="wizard-card" id="facultyCard">
+        <h2>إضافة / تعديل كلية داخل جامعة</h2>
+        <p class="muted">مثل "كلية الهندسة" داخل جامعة النجاح.</p>
+        <div class="admin-error" id="facultyError"></div>
+        <input type="hidden" id="facultyId" />
+        <div class="admin-grid">
+          <div class="field">
+            <label>الجامعة</label>
+            <select id="facultyInstitution"></select>
+          </div>
+          <div class="field">
+            <label>اسم الكلية</label>
+            <input type="text" id="facultyName" placeholder="كلية الهندسة" />
+          </div>
+        </div>
+        <div class="admin-actions">
+          <button type="button" class="btn btn-primary" data-save>حفظ الكلية</button>
+          <button type="button" class="btn btn-ghost" data-reset>مسح النموذج</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead><tr><th>الكلية</th><th>الجامعة</th><th></th></tr></thead>
+          <tbody id="facultyRows"></tbody>
+        </table>
+      </div>
+      <div class="admin-pager" id="facultyPager"></div>
+      <div class="wizard-card" id="campusCard">
+        <h2>إضافة / تعديل فرع (حرم جامعي)</h2>
+        <p class="muted">المدن التي تدرّس فيها الجامعة.</p>
+        <div class="admin-error" id="campusError"></div>
+        <input type="hidden" id="campusId" />
+        <div class="admin-grid">
+          <div class="field">
+            <label>الجامعة</label>
+            <select id="campusInstitution"></select>
+          </div>
+          <div class="field">
+            <label>المدينة</label>
+            <select id="campusCity"></select>
+          </div>
+          <div class="field">
+            <label>اسم الفرع (اختياري)</label>
+            <input type="text" id="campusName" />
+          </div>
+        </div>
+        <div class="admin-actions">
+          <button type="button" class="btn btn-primary" data-save>حفظ الفرع</button>
+          <button type="button" class="btn btn-ghost" data-reset>مسح النموذج</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead><tr><th>الجامعة</th><th>المدينة</th><th>اسم الفرع</th><th></th></tr></thead>
+          <tbody id="campusRows"></tbody>
+        </table>
+      </div>
+      <div class="admin-pager" id="campusPager"></div>
+    </section>
+
+    <section class="section admin-section" id="tab-scholarships" style="display: none">
+      <div class="wizard-card" id="scholarshipCard">
+        <h2>إضافة / تعديل منحة</h2>
+        <p class="muted">تُمنح المنح للطلاب من قسم الطلاب، وتظهر لهم في صفحة نتائجي.</p>
+        <div class="admin-error" id="scholarshipError"></div>
+        <input type="hidden" id="scholarshipId" />
+        <div class="admin-grid">
+          <div class="field">
+            <label>اسم المنحة</label>
+            <input type="text" id="scholarshipName" />
+          </div>
+          <div class="field">
+            <label>نسبة الخصم %</label>
+            <input type="number" id="scholarshipDiscount" min="0" max="100" step="0.01" />
+          </div>
+        </div>
+          <div class="field">
+            <label>الوصف</label>
+            <textarea id="scholarshipDescription"></textarea>
+          </div>
+          <div class="field">
+            <label>شروط الاستحقاق</label>
+            <textarea id="scholarshipNotes"></textarea>
+          </div>
+        <div class="admin-actions">
+          <button type="button" class="btn btn-primary" data-save>حفظ المنحة</button>
+          <button type="button" class="btn btn-ghost" data-reset>مسح النموذج</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead><tr><th>المنحة</th><th>الخصم</th><th></th></tr></thead>
+          <tbody id="scholarshipRows"></tbody>
+        </table>
+      </div>
+      <div class="admin-pager" id="scholarshipPager"></div>
+    </section>
+
+    <section class="section admin-section" id="tab-students" style="display: none">
+      <div class="wizard-card" id="studentCard">
+        <h2>إضافة / تعديل طالب</h2>
+        <div class="admin-error" id="studentError"></div>
+        <input type="hidden" id="studentId" />
+        <div class="admin-grid">
+          <div class="field">
+            <label>الاسم</label>
+            <input type="text" id="studentName" />
+          </div>
+          <div class="field">
+            <label>البريد الإلكتروني</label>
+            <input type="text" id="studentEmail" dir="ltr" />
+          </div>
+          <div class="field">
+            <label>كلمة السر</label>
+            <input type="password" id="studentPassword" autocomplete="new-password" />
+            <p class="hint">عند التعديل: اتركها فارغة لإبقاء كلمة السر الحالية.</p>
+          </div>
+        </div>
+          <div class="field">
+            <label>المنح</label>
+            <div class="choices compact" id="studentScholarships"></div>
+          </div>
+        <div class="admin-actions">
+          <button type="button" class="btn btn-primary" data-save>حفظ الطالب</button>
+          <button type="button" class="btn btn-ghost" data-reset>مسح النموذج</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead><tr><th>الاسم</th><th>البريد الإلكتروني</th><th>الحالة</th><th></th></tr></thead>
+          <tbody id="studentRows"></tbody>
+        </table>
+      </div>
+      <div class="admin-pager" id="studentPager"></div>
+    </section>
+
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <div>صُمّم لطلاب فلسطين</div>
+      </div>
+    </footer>
+    <script src="js/api.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/admin.js"></script>
+  </body>
+</html>

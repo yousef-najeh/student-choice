@@ -1,0 +1,1157 @@
+{
+  "_comment": "NextStep's catalog (from its original js/data.js). bin/setup.php inserts any of these that are missing; it never overwrites rows an admin has edited. Ids here are slugs; universities/streams in each major refer to them.",
+  "streams": [
+    {
+      "id": "scientific",
+      "label": "علمي"
+    },
+    {
+      "id": "literary",
+      "label": "أدبي"
+    },
+    {
+      "id": "industrial",
+      "label": "صناعي"
+    },
+    {
+      "id": "it",
+      "label": "تكنولوجيا المعلومات"
+    },
+    {
+      "id": "commercial",
+      "label": "تجاري"
+    },
+    {
+      "id": "agricultural",
+      "label": "زراعي"
+    },
+    {
+      "id": "sharia",
+      "label": "شرعي"
+    },
+    {
+      "id": "hospitality",
+      "label": "فندقي"
+    }
+  ],
+  "universities": [
+    {
+      "id": "birzeit",
+      "name": "جامعة بيرزيت",
+      "city": "رام الله",
+      "region": "westbank",
+      "founded": 1972,
+      "type": "خاصة غير ربحية",
+      "website": "https://www.birzeit.edu",
+      "summary": "من أعرق الجامعات الفلسطينية، تتميز بكليات الآداب والهندسة والقانون وإدارة الأعمال.",
+      "strengths": [
+        "قانون",
+        "هندسة",
+        "إدارة أعمال",
+        "إعلام"
+      ]
+    },
+    {
+      "id": "najah",
+      "name": "جامعة النجاح الوطنية",
+      "city": "نابلس",
+      "region": "westbank",
+      "founded": 1977,
+      "type": "عامة",
+      "website": "https://www.najah.edu",
+      "summary": "أكبر جامعة في الضفة الغربية، وتضم كليات طبية وهندسية وإنسانية واسعة.",
+      "strengths": [
+        "طب",
+        "صيدلة",
+        "هندسة",
+        "علوم"
+      ]
+    },
+    {
+      "id": "alquds",
+      "name": "جامعة القدس",
+      "city": "القدس",
+      "region": "westbank",
+      "founded": 1984,
+      "type": "عامة",
+      "website": "https://www.alquds.edu",
+      "summary": "جامعة القدس تقدم برامج طبية وقانونية وتقنية مع حضور أكاديمي في المدينة المقدسة.",
+      "strengths": [
+        "طب",
+        "طب أسنان",
+        "قانون",
+        "علوم صحية"
+      ]
+    },
+    {
+      "id": "ppu",
+      "name": "جامعة بوليتكنك فلسطين",
+      "city": "الخليل",
+      "region": "westbank",
+      "founded": 1978,
+      "type": "عامة تقنية",
+      "website": "https://www.ppu.edu",
+      "summary": "جامعة تقنية تطبيقية تركز على الهندسة، الحوسبة، والمهن الصناعية.",
+      "strengths": [
+        "هندسة",
+        "تكنولوجيا",
+        "عمارة"
+      ]
+    },
+    {
+      "id": "aaup",
+      "name": "الجامعة العربية الأمريكية",
+      "city": "جنين",
+      "region": "westbank",
+      "founded": 2000,
+      "type": "خاصة",
+      "website": "https://www.aaup.edu",
+      "summary": "جامعة حديثة في جنين تشتهر ببرامج الطب، طب الأسنان، والعلوم الطبية المساندة.",
+      "strengths": [
+        "طب",
+        "طب أسنان",
+        "تمريض",
+        "إدارة"
+      ]
+    },
+    {
+      "id": "bethlehem",
+      "name": "جامعة بيت لحم",
+      "city": "بيت لحم",
+      "region": "westbank",
+      "founded": 1973,
+      "type": "خاصة",
+      "website": "https://www.bethlehem.edu",
+      "summary": "جامعة راسخة في بيت لحم ببرامج التربية، التمريض، إدارة الفنادق، والعلوم.",
+      "strengths": [
+        "تمريض",
+        "تربية",
+        "سياحة",
+        "علوم"
+      ]
+    },
+    {
+      "id": "hebron",
+      "name": "جامعة الخليل",
+      "city": "الخليل",
+      "region": "westbank",
+      "founded": 1971,
+      "type": "عامة",
+      "website": "https://www.hebron.edu",
+      "summary": "جامعة مجتمع الخليل، وتضم برامج شرعية، زراعية، تربوية، وإدارية.",
+      "strengths": [
+        "زراعة",
+        "شريعة",
+        "تربية",
+        "إدارة"
+      ]
+    },
+    {
+      "id": "ptuk",
+      "name": "جامعة فلسطين التقنية – خضوري",
+      "city": "طولكرم",
+      "region": "westbank",
+      "founded": 1930,
+      "type": "حكومية تقنية",
+      "website": "https://ptuk.edu.ps",
+      "summary": "جامعة تقنية حكومية ذات تاريخ زراعي وصناعي، مع فروع في عدة محافظات.",
+      "strengths": [
+        "زراعة",
+        "هندسة",
+        "تكنولوجيا"
+      ]
+    },
+    {
+      "id": "qou",
+      "name": "جامعة القدس المفتوحة",
+      "city": "رام الله",
+      "region": "westbank",
+      "founded": 1991,
+      "type": "تعليم مفتوح",
+      "website": "https://www.qou.edu",
+      "summary": "تعليم مرن ومنخفض التكلفة عبر فروع منتشرة في فلسطين، مناسب للوضع المالي المحدود.",
+      "strengths": [
+        "تربية",
+        "إدارة",
+        "تكنولوجيا",
+        "خدمة اجتماعية"
+      ]
+    },
+    {
+      "id": "iug",
+      "name": "الجامعة الإسلامية بغزة",
+      "city": "غزة",
+      "region": "gaza",
+      "founded": 1978,
+      "type": "عامة",
+      "website": "https://www.iugaza.edu.ps",
+      "summary": "من أبرز جامعات غزة، وتضم كليات الطب، الهندسة، الشريعة، والعلوم.",
+      "strengths": [
+        "طب",
+        "هندسة",
+        "شريعة",
+        "علوم"
+      ]
+    },
+    {
+      "id": "azhar",
+      "name": "جامعة الأزهر – غزة",
+      "city": "غزة",
+      "region": "gaza",
+      "founded": 1991,
+      "type": "عامة",
+      "website": "https://www.alazhar.edu.ps",
+      "summary": "جامعة غزة تقدم برامج طبية، صيدلة، هندسة، وآداب.",
+      "strengths": [
+        "صيدلة",
+        "طب",
+        "هندسة",
+        "آداب"
+      ]
+    },
+    {
+      "id": "alaqsa",
+      "name": "جامعة الأقصى",
+      "city": "غزة",
+      "region": "gaza",
+      "founded": 1955,
+      "type": "حكومية",
+      "website": "https://www.alaqsa.edu.ps",
+      "summary": "جامعة حكومية تركز على التربية، الإعلام، العلوم، والعلوم الإنسانية.",
+      "strengths": [
+        "تربية",
+        "إعلام",
+        "علوم"
+      ]
+    }
+  ],
+  "majors": [
+    {
+      "id": "medicine",
+      "name": "الطب البشري",
+      "category": "صحة",
+      "icon": "🩺",
+      "duration": "6 سنوات + امتياز",
+      "minGpa": 95,
+      "cost": "high",
+      "streams": [
+        "scientific"
+      ],
+      "interests": [
+        "medicine",
+        "science"
+      ],
+      "skills": [
+        "analysis",
+        "empathy",
+        "math"
+      ],
+      "universities": [
+        "najah",
+        "alquds",
+        "aaup",
+        "iug",
+        "azhar"
+      ],
+      "careers": [
+        "طبيب عام",
+        "تخصص طبي",
+        "بحث طبي"
+      ],
+      "summary": "مسار تنافسي يتطلب معدلاً مرتفعاً جداً وقدرة على الالتزام الطويل والعمل الإنساني."
+    },
+    {
+      "id": "dentistry",
+      "name": "طب الأسنان",
+      "category": "صحة",
+      "icon": "🦷",
+      "duration": "5 سنوات",
+      "minGpa": 92,
+      "cost": "high",
+      "streams": [
+        "scientific"
+      ],
+      "interests": [
+        "medicine"
+      ],
+      "skills": [
+        "hands",
+        "empathy",
+        "analysis"
+      ],
+      "universities": [
+        "alquds",
+        "aaup",
+        "azhar"
+      ],
+      "careers": [
+        "طبيب أسنان",
+        "عيادة خاصة",
+        "جراحة فم"
+      ],
+      "summary": "يجمع بين المهارة اليدوية الدقيقة والمعرفة الطبية، مع فرص عمل مستقلة لاحقاً."
+    },
+    {
+      "id": "pharmacy",
+      "name": "الصيدلة",
+      "category": "صحة",
+      "icon": "💊",
+      "duration": "5 سنوات",
+      "minGpa": 88,
+      "cost": "high",
+      "streams": [
+        "scientific"
+      ],
+      "interests": [
+        "medicine",
+        "science"
+      ],
+      "skills": [
+        "analysis",
+        "math",
+        "empathy"
+      ],
+      "universities": [
+        "najah",
+        "alquds",
+        "aaup",
+        "azhar"
+      ],
+      "careers": [
+        "صيدلي",
+        "صناعة دوائية",
+        "رقابة دوائية"
+      ],
+      "summary": "تخصص علمي صحي بفرص في الصيدليات، المستشفيات، وشركات الأدوية."
+    },
+    {
+      "id": "nursing",
+      "name": "التمريض",
+      "category": "صحة",
+      "icon": "❤️",
+      "duration": "4 سنوات",
+      "minGpa": 70,
+      "cost": "medium",
+      "streams": [
+        "scientific",
+        "literary"
+      ],
+      "interests": [
+        "medicine",
+        "social"
+      ],
+      "skills": [
+        "empathy",
+        "comm",
+        "hands"
+      ],
+      "universities": [
+        "najah",
+        "alquds",
+        "aaup",
+        "bethlehem",
+        "iug"
+      ],
+      "careers": [
+        "ممرض/ة",
+        "رعاية منزلية",
+        "إدارة تمريض"
+      ],
+      "summary": "طلب سوق مرتفع، وعمل إنساني مباشر مع إمكانية التوظيف السريع محلياً وخارجياً."
+    },
+    {
+      "id": "pt",
+      "name": "العلاج الطبيعي",
+      "category": "صحة",
+      "icon": "🏃",
+      "duration": "4 سنوات",
+      "minGpa": 75,
+      "cost": "medium",
+      "streams": [
+        "scientific"
+      ],
+      "interests": [
+        "medicine"
+      ],
+      "skills": [
+        "hands",
+        "empathy",
+        "comm"
+      ],
+      "universities": [
+        "alquds",
+        "aaup",
+        "bethlehem"
+      ],
+      "careers": [
+        "أخصائي علاج طبيعي",
+        "تأهيل رياضي"
+      ],
+      "summary": "تخصص صحي تطبيقي يساعد المرضى على استعادة الحركة بعد الإصابات والعمليات."
+    },
+    {
+      "id": "cs",
+      "name": "علوم الحاسوب",
+      "category": "تكنولوجيا",
+      "icon": "💻",
+      "duration": "4 سنوات",
+      "minGpa": 75,
+      "cost": "medium",
+      "streams": [
+        "scientific",
+        "it",
+        "industrial"
+      ],
+      "interests": [
+        "tech"
+      ],
+      "skills": [
+        "analysis",
+        "math",
+        "creativity"
+      ],
+      "universities": [
+        "birzeit",
+        "najah",
+        "ppu",
+        "ptuk",
+        "aaup",
+        "iug",
+        "qou"
+      ],
+      "careers": [
+        "مبرمج",
+        "مهندس برمجيات",
+        "محلل أنظمة"
+      ],
+      "summary": "من أكثر التخصصات مرونة في سوق العمل، ويمكن البناء عليه بمهارات عملية ومشاريع."
+    },
+    {
+      "id": "se",
+      "name": "هندسة البرمجيات",
+      "category": "تكنولوجيا",
+      "icon": "🧩",
+      "duration": "4–5 سنوات",
+      "minGpa": 78,
+      "cost": "medium",
+      "streams": [
+        "scientific",
+        "it",
+        "industrial"
+      ],
+      "interests": [
+        "tech",
+        "engineering"
+      ],
+      "skills": [
+        "analysis",
+        "math",
+        "leadership"
+      ],
+      "universities": [
+        "birzeit",
+        "ppu",
+        "najah",
+        "ptuk"
+      ],
+      "careers": [
+        "مهندس برمجيات",
+        "مدير منتج تقني"
+      ],
+      "summary": "يركز على بناء أنظمة برمجية كبيرة بجودة عالية وإدارة دورة حياة المنتج."
+    },
+    {
+      "id": "it",
+      "name": "تكنولوجيا المعلومات",
+      "category": "تكنولوجيا",
+      "icon": "🖥️",
+      "duration": "4 سنوات",
+      "minGpa": 70,
+      "cost": "low",
+      "streams": [
+        "scientific",
+        "it",
+        "industrial",
+        "commercial"
+      ],
+      "interests": [
+        "tech"
+      ],
+      "skills": [
+        "analysis",
+        "hands",
+        "comm"
+      ],
+      "universities": [
+        "qou",
+        "ptuk",
+        "ppu",
+        "najah",
+        "alaqsa"
+      ],
+      "careers": [
+        "دعم فني",
+        "شبكات",
+        "أمن معلومات مبتدئ"
+      ],
+      "summary": "مسار عملي مناسب لمن يريد دخول قطاع التقنية بتكلفة دراسية أقل وفرص محلية."
+    },
+    {
+      "id": "civil",
+      "name": "الهندسة المدنية",
+      "category": "هندسة",
+      "icon": "🏗️",
+      "duration": "5 سنوات",
+      "minGpa": 80,
+      "cost": "medium",
+      "streams": [
+        "scientific",
+        "industrial"
+      ],
+      "interests": [
+        "engineering"
+      ],
+      "skills": [
+        "math",
+        "analysis",
+        "hands"
+      ],
+      "universities": [
+        "najah",
+        "birzeit",
+        "ppu",
+        "iug",
+        "azhar",
+        "ptuk"
+      ],
+      "careers": [
+        "مهندس مواقع",
+        "إشراف إنشائي",
+        "تخطيط"
+      ],
+      "summary": "مرتبط بقطاع الإنشاءات الفلسطيني، ويتطلب دقة حسابية وقدرة ميدانية."
+    },
+    {
+      "id": "electrical",
+      "name": "الهندسة الكهربائية",
+      "category": "هندسة",
+      "icon": "⚡",
+      "duration": "5 سنوات",
+      "minGpa": 82,
+      "cost": "medium",
+      "streams": [
+        "scientific",
+        "industrial"
+      ],
+      "interests": [
+        "engineering",
+        "tech"
+      ],
+      "skills": [
+        "math",
+        "analysis",
+        "hands"
+      ],
+      "universities": [
+        "birzeit",
+        "najah",
+        "ppu",
+        "iug"
+      ],
+      "careers": [
+        "مهندس كهرباء",
+        "طاقة",
+        "اتصالات"
+      ],
+      "summary": "أساس لمجالات الطاقة، الاتصالات، والأنظمة الذكية."
+    },
+    {
+      "id": "architecture",
+      "name": "هندسة العمارة",
+      "category": "هندسة",
+      "icon": "🏛️",
+      "duration": "5 سنوات",
+      "minGpa": 80,
+      "cost": "medium",
+      "streams": [
+        "scientific",
+        "industrial"
+      ],
+      "interests": [
+        "engineering",
+        "arts"
+      ],
+      "skills": [
+        "creativity",
+        "hands",
+        "analysis"
+      ],
+      "universities": [
+        "birzeit",
+        "najah",
+        "ppu"
+      ],
+      "careers": [
+        "مهندس معماري",
+        "تصميم داخلي حضري"
+      ],
+      "summary": "يجمع الفن بالهندسة، ومناسب لمن يحب التصميم والمكان والهوية البصرية."
+    },
+    {
+      "id": "business",
+      "name": "إدارة الأعمال",
+      "category": "أعمال",
+      "icon": "📊",
+      "duration": "4 سنوات",
+      "minGpa": 65,
+      "cost": "low",
+      "streams": [
+        "scientific",
+        "literary",
+        "commercial",
+        "it"
+      ],
+      "interests": [
+        "business"
+      ],
+      "skills": [
+        "leadership",
+        "comm",
+        "analysis"
+      ],
+      "universities": [
+        "birzeit",
+        "najah",
+        "aaup",
+        "qou",
+        "hebron",
+        "bethlehem"
+      ],
+      "careers": [
+        "إدارة مشاريع",
+        "ريادة أعمال",
+        "موارد بشرية"
+      ],
+      "summary": "تخصص واسع يفتح أبواب العمل في الشركات، المؤسسات، والمشاريع الخاصة."
+    },
+    {
+      "id": "accounting",
+      "name": "المحاسبة",
+      "category": "أعمال",
+      "icon": "📗",
+      "duration": "4 سنوات",
+      "minGpa": 65,
+      "cost": "low",
+      "streams": [
+        "scientific",
+        "literary",
+        "commercial"
+      ],
+      "interests": [
+        "business"
+      ],
+      "skills": [
+        "math",
+        "analysis",
+        "leadership"
+      ],
+      "universities": [
+        "najah",
+        "birzeit",
+        "qou",
+        "hebron",
+        "aaup"
+      ],
+      "careers": [
+        "محاسب",
+        "مدقق",
+        "ضرائب"
+      ],
+      "summary": "طلب ثابت في السوق المحلي، ويمكن تعزيزه بشهادات مهنية لاحقاً."
+    },
+    {
+      "id": "economics",
+      "name": "الاقتصاد",
+      "category": "أعمال",
+      "icon": "📈",
+      "duration": "4 سنوات",
+      "minGpa": 70,
+      "cost": "medium",
+      "streams": [
+        "scientific",
+        "literary",
+        "commercial"
+      ],
+      "interests": [
+        "business",
+        "science"
+      ],
+      "skills": [
+        "analysis",
+        "math",
+        "comm"
+      ],
+      "universities": [
+        "birzeit",
+        "najah",
+        "alquds"
+      ],
+      "careers": [
+        "محلل اقتصادي",
+        "سياسات عامة",
+        "بحث"
+      ],
+      "summary": "مناسب لمن يحب فهم السوق والسياسات العامة وتحليل البيانات."
+    },
+    {
+      "id": "law",
+      "name": "القانون",
+      "category": "قانون",
+      "icon": "⚖️",
+      "duration": "4 سنوات",
+      "minGpa": 75,
+      "cost": "medium",
+      "streams": [
+        "literary",
+        "scientific",
+        "sharia",
+        "commercial"
+      ],
+      "interests": [
+        "law"
+      ],
+      "skills": [
+        "languages",
+        "comm",
+        "analysis"
+      ],
+      "universities": [
+        "birzeit",
+        "alquds",
+        "najah",
+        "hebron",
+        "aaup"
+      ],
+      "careers": [
+        "محامٍ",
+        "قضاء",
+        "عمل حقوقي"
+      ],
+      "summary": "يتطلب لغة قوية وقدرة على الحجاج، وهو مسار مؤثر في المجتمع الفلسطيني."
+    },
+    {
+      "id": "political",
+      "name": "العلوم السياسية",
+      "category": "قانون",
+      "icon": "🌍",
+      "duration": "4 سنوات",
+      "minGpa": 70,
+      "cost": "medium",
+      "streams": [
+        "literary",
+        "scientific",
+        "sharia"
+      ],
+      "interests": [
+        "law",
+        "social"
+      ],
+      "skills": [
+        "comm",
+        "languages",
+        "analysis"
+      ],
+      "universities": [
+        "birzeit",
+        "alquds",
+        "najah"
+      ],
+      "careers": [
+        "عمل دبلوماسي",
+        "مؤسسات دولية",
+        "بحث سياسي"
+      ],
+      "summary": "مناسب للمهتمين بالشأن العام، العلاقات الدولية، والعمل المؤسساتي."
+    },
+    {
+      "id": "education",
+      "name": "التربية والتعليم",
+      "category": "تربية",
+      "icon": "📚",
+      "duration": "4 سنوات",
+      "minGpa": 60,
+      "cost": "low",
+      "streams": [
+        "literary",
+        "scientific",
+        "sharia",
+        "commercial"
+      ],
+      "interests": [
+        "education",
+        "social"
+      ],
+      "skills": [
+        "comm",
+        "empathy",
+        "leadership"
+      ],
+      "universities": [
+        "qou",
+        "hebron",
+        "bethlehem",
+        "alaqsa",
+        "najah"
+      ],
+      "careers": [
+        "معلم/ة",
+        "إرشاد تربوي",
+        "مناهج"
+      ],
+      "summary": "احتياج وطني مستمر، وتكلفة دراسية أقل خاصة عبر التعليم المفتوح."
+    },
+    {
+      "id": "english",
+      "name": "اللغة الإنجليزية",
+      "category": "تربية",
+      "icon": "🔤",
+      "duration": "4 سنوات",
+      "minGpa": 65,
+      "cost": "low",
+      "streams": [
+        "literary",
+        "scientific",
+        "commercial",
+        "hospitality"
+      ],
+      "interests": [
+        "education",
+        "arts"
+      ],
+      "skills": [
+        "languages",
+        "comm",
+        "creativity"
+      ],
+      "universities": [
+        "birzeit",
+        "najah",
+        "bethlehem",
+        "qou",
+        "alaqsa"
+      ],
+      "careers": [
+        "تدريس إنجليزي",
+        "ترجمة",
+        "محتوى"
+      ],
+      "summary": "يفتح فرص التدريس، الترجمة، وخدمة العملاء الدولية والعمل عن بعد."
+    },
+    {
+      "id": "media",
+      "name": "الإعلام والصحافة",
+      "category": "فنون",
+      "icon": "🎥",
+      "duration": "4 سنوات",
+      "minGpa": 65,
+      "cost": "medium",
+      "streams": [
+        "literary",
+        "scientific",
+        "commercial"
+      ],
+      "interests": [
+        "arts"
+      ],
+      "skills": [
+        "creativity",
+        "comm",
+        "languages"
+      ],
+      "universities": [
+        "birzeit",
+        "najah",
+        "alaqsa",
+        "alquds"
+      ],
+      "careers": [
+        "صحفي",
+        "صانع محتوى",
+        "علاقات عامة"
+      ],
+      "summary": "مناسب للمبدعين في الكتابة والصورة والصوت، مع سوق رقمي متنامٍ."
+    },
+    {
+      "id": "graphic",
+      "name": "التصميم الجرافيكي",
+      "category": "فنون",
+      "icon": "🎨",
+      "duration": "4 سنوات",
+      "minGpa": 60,
+      "cost": "medium",
+      "streams": [
+        "literary",
+        "scientific",
+        "industrial",
+        "it"
+      ],
+      "interests": [
+        "arts",
+        "tech"
+      ],
+      "skills": [
+        "creativity",
+        "hands",
+        "comm"
+      ],
+      "universities": [
+        "ppu",
+        "birzeit",
+        "najah"
+      ],
+      "careers": [
+        "مصمم",
+        "هوية بصرية",
+        "واجهات"
+      ],
+      "summary": "تخصص إبداعي يمكن دعمه بمعرض أعمال قوي والعمل الحر."
+    },
+    {
+      "id": "social",
+      "name": "الخدمة الاجتماعية",
+      "category": "اجتماعي",
+      "icon": "🤝",
+      "duration": "4 سنوات",
+      "minGpa": 60,
+      "cost": "low",
+      "streams": [
+        "literary",
+        "scientific",
+        "sharia"
+      ],
+      "interests": [
+        "social"
+      ],
+      "skills": [
+        "empathy",
+        "comm",
+        "leadership"
+      ],
+      "universities": [
+        "qou",
+        "bethlehem",
+        "alquds",
+        "alaqsa"
+      ],
+      "careers": [
+        "أخصائي اجتماعي",
+        "منظمات أهلية",
+        "حماية"
+      ],
+      "summary": "عمل ميداني مع العائلات والمجتمع، وطلب في المؤسسات الإغاثية والتنموية."
+    },
+    {
+      "id": "psych",
+      "name": "علم النفس",
+      "category": "اجتماعي",
+      "icon": "🧠",
+      "duration": "4 سنوات",
+      "minGpa": 70,
+      "cost": "medium",
+      "streams": [
+        "literary",
+        "scientific"
+      ],
+      "interests": [
+        "social",
+        "science",
+        "education"
+      ],
+      "skills": [
+        "empathy",
+        "analysis",
+        "comm"
+      ],
+      "universities": [
+        "birzeit",
+        "najah",
+        "alquds"
+      ],
+      "careers": [
+        "إرشاد نفسي",
+        "موارد بشرية",
+        "بحث"
+      ],
+      "summary": "يساعد على فهم السلوك الإنساني، ويزداد أثره مع الدراسات العليا للممارسة الإرشادية."
+    },
+    {
+      "id": "agriculture",
+      "name": "العلوم الزراعية",
+      "category": "زراعة",
+      "icon": "🌱",
+      "duration": "4 سنوات",
+      "minGpa": 60,
+      "cost": "low",
+      "streams": [
+        "agricultural",
+        "scientific"
+      ],
+      "interests": [
+        "agriculture",
+        "science"
+      ],
+      "skills": [
+        "hands",
+        "analysis",
+        "leadership"
+      ],
+      "universities": [
+        "hebron",
+        "ptuk",
+        "najah"
+      ],
+      "careers": [
+        "مهندس زراعي",
+        "أمن غذائي",
+        "إرشاد"
+      ],
+      "summary": "مرتبط بالأرض والاقتصاد المحلي، ومناسب لمن يحب العمل الميداني والبيئة."
+    },
+    {
+      "id": "env",
+      "name": "علوم البيئة",
+      "category": "زراعة",
+      "icon": "🌿",
+      "duration": "4 سنوات",
+      "minGpa": 68,
+      "cost": "medium",
+      "streams": [
+        "scientific",
+        "agricultural"
+      ],
+      "interests": [
+        "agriculture",
+        "science"
+      ],
+      "skills": [
+        "analysis",
+        "hands",
+        "math"
+      ],
+      "universities": [
+        "birzeit",
+        "najah",
+        "ptuk"
+      ],
+      "careers": [
+        "مراقبة بيئية",
+        "استدامة",
+        "منظمات"
+      ],
+      "summary": "تخصص مستقبلي في ظل تحديات المياه والمناخ في فلسطين."
+    },
+    {
+      "id": "sharia",
+      "name": "الشريعة والفقه",
+      "category": "شرعي",
+      "icon": "🕌",
+      "duration": "4 سنوات",
+      "minGpa": 60,
+      "cost": "low",
+      "streams": [
+        "sharia",
+        "literary",
+        "scientific"
+      ],
+      "interests": [
+        "education",
+        "law"
+      ],
+      "skills": [
+        "languages",
+        "comm",
+        "analysis"
+      ],
+      "universities": [
+        "hebron",
+        "iug",
+        "alquds",
+        "najah"
+      ],
+      "careers": [
+        "إفتاء وتعليم",
+        "قضاء شرعي",
+        "وعظ"
+      ],
+      "summary": "مسار معرفي وديني راسخ، مع فرص في التعليم والمحاكم الشرعية."
+    },
+    {
+      "id": "tourism",
+      "name": "إدارة السياحة والفنادق",
+      "category": "سياحة",
+      "icon": "🏨",
+      "duration": "4 سنوات",
+      "minGpa": 60,
+      "cost": "medium",
+      "streams": [
+        "hospitality",
+        "literary",
+        "commercial",
+        "scientific"
+      ],
+      "interests": [
+        "business",
+        "arts"
+      ],
+      "skills": [
+        "comm",
+        "languages",
+        "leadership"
+      ],
+      "universities": [
+        "bethlehem",
+        "hebron",
+        "aaup"
+      ],
+      "careers": [
+        "إدارة فنادق",
+        "إرشاد سياحي",
+        "فعاليات"
+      ],
+      "summary": "يرتبط بجغرافيا فلسطين السياحية، ويتطلب مهارات تواصل ولغات."
+    },
+    {
+      "id": "biology",
+      "name": "الأحياء",
+      "category": "علوم",
+      "icon": "🔬",
+      "duration": "4 سنوات",
+      "minGpa": 72,
+      "cost": "medium",
+      "streams": [
+        "scientific"
+      ],
+      "interests": [
+        "science",
+        "medicine"
+      ],
+      "skills": [
+        "analysis",
+        "math",
+        "hands"
+      ],
+      "universities": [
+        "birzeit",
+        "najah",
+        "bethlehem",
+        "iug"
+      ],
+      "careers": [
+        "مختبرات",
+        "بحث",
+        "تدريس علوم"
+      ],
+      "summary": "أساس علمي يمكن أن يؤدي لدراسات عليا أو العمل المخبري والتعليمي."
+    }
+  ]
+}

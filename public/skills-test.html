@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="اختبار قصير يكشف نقاط قوتك ويساعدك على اختيار التخصص الجامعي المناسب."
+    />
+    <title>اختبار المهارات | Next Step</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+  
+  </head>
+  <body>
+    <div class="bg-pattern"></div>
+
+    <header class="site-header">
+      <div class="nav-wrap">
+        <a class="logo" href="index.html">
+          <span class="logo-mark">NS</span>
+          <bdi>Next Step</bdi>
+        </a>
+        <button class="menu-toggle" type="button" data-menu>القائمة</button>
+        <nav class="nav-links" data-nav>
+          <a href="index.html">الرئيسية</a>
+          <a class="active" href="assess.html">اختبار التوجيه</a>
+          <a href="majors.html">التخصصات</a>
+          <a href="universities.html">الجامعات</a>
+          <a href="about.html">عن المشروع</a>
+        </nav>
+      </div>
+      <style>
+        /* ===== إصلاح فوري وشامل لصفحة assess.html ===== */
+        html, body {
+          direction: rtl !important;
+          text-align: right !important;
+        }
+      
+        .page {
+          width: min(100% - 32px, 980px) !important;
+          margin-inline: auto !important;
+          padding-block: 24px 48px !important;
+        }
+      
+        .page-hero {
+          text-align: right !important;
+          margin-bottom: 28px !important;
+        }
+      
+        .page-hero h1 {
+          color: #0A3642 !important;
+          font-size: 30px !important;
+          font-weight: 800 !important;
+          margin: 8px 0 12px 0 !important;
+        }
+      
+        .wizard {
+          background: #fff !important;
+          border: 1px solid #dce5e8 !important;
+          border-radius: 22px !important;
+          padding: 30px !important;
+          box-shadow: 0 8px 26px rgba(15, 76, 92, 0.06) !important;
+        }
+      
+        .wizard-card .step {
+          display: flex !important;
+          flex-direction: column !important;
+          gap: 18px !important;
+        }
+      
+        .wizard-card h2 {
+          color: #0A3642 !important;
+          font-size: 24px !important;
+          font-weight: 800 !important;
+          margin: 0 0 10px 0 !important;
+          text-align: right !important;
+        }
+      
+        .field {
+          display: flex !important;
+          flex-direction: column !important;
+          gap: 8px !important;
+          text-align: right !important;
+        }
+      
+        .field label {
+          color: #1B2A35 !important;
+          font-weight: 700 !important;
+          font-size: 14px !important;
+        }
+      
+        .field input[type="text"],
+        .field select {
+          width: 100% !important;
+          min-height: 48px !important;
+          padding: 10px 16px !important;
+          border: 1.5px solid #dce5e8 !important;
+          border-radius: 12px !important;
+          background: #fff !important;
+          color: #1B2A35 !important;
+          font-size: 15px !important;
+          text-align: right !important;
+        }
+      
+        .choices {
+          display: grid !important;
+          grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important;
+          gap: 12px !important;
+          margin-top: 8px !important;
+        }
+      
+        .choices .choice,
+        .choices button {
+          display: flex !important;
+          align-items: center !important;
+          justify-content: flex-start !important;
+          padding: 14px 18px !important;
+          background: #fff !important;
+          border: 1.5px solid #dce5e8 !important;
+          border-radius: 14px !important;
+          color: #1B2A35 !important;
+          font-weight: 600 !important;
+          font-size: 14px !important;
+          cursor: pointer !important;
+          text-align: right !important;
+        }
+      
+        .choices .choice.selected,
+        .choices button.selected {
+          border-color: #0F4C5C !important;
+          background: #E3EEF0 !important;
+        }
+      
+        .wizard-nav {
+          display: flex !important;
+          justify-content: space-between !important;
+          align-items: center !important;
+          margin-top: 32px !important;
+          padding-top: 20px !important;
+          border-top: 1px solid #edf2f4 !important;
+        }
+      
+        .btn {
+          min-height: 46px !important;
+          padding: 12px 24px !important;
+          border-radius: 12px !important;
+          font-weight: 800 !important;
+          cursor: pointer !important;
+          display: inline-flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+        }
+      
+        .btn-primary {
+          background: #F4A300 !important;
+          color: #1B2A35 !important;
+          border: 1px solid #F4A300 !important;
+        }
+      
+        .btn-ghost {
+          background: #fff !important;
+          color: #0F4C5C !important;
+          border: 1px solid #cbd8dc !important;
+        }
+      
+        .hidden {
+          display: none !important;
+        }
+      </style>   
+<style>
+    /* ===== اختبار المهارات: تصميم موحّد ===== */
+    #quiz-screen,
+    #result-screen {
+      direction: rtl;
+      width: 100%;
+      max-width: 900px;
+      margin: 32px auto;
+      color: #1b2a35;
+    }
+    
+    #quiz-screen .wizard-card,
+    #result-screen .st-panel {
+      background: #fff;
+      border: 1px solid #e0e9eb;
+      border-radius: 24px;
+      padding: clamp(20px, 4vw, 36px);
+      box-shadow: 0 14px 38px rgba(15, 76, 92, .08);
+    }
+    
+    #quiz-screen #question-title {
+      color: #0f4c5c;
+      font-size: clamp(23px, 3vw, 31px);
+      line-height: 1.7;
+      margin: 0;
+    }
+    
+    #quiz-screen #step-label {
+      color: #657780;
+      margin: 14px 0;
+    }
+    
+    #quiz-screen .progress {
+      height: 8px;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #e3eef0;
+    }
+    
+    #quiz-screen #progress-bar {
+      display: block;
+      height: 100%;
+      background: #f4a300;
+      border-radius: inherit;
+      transition: width .3s ease;
+    }
+    
+    /* خيارات منفصلة: مربع الحرف + نص الخيار */
+    #quiz-screen #options-list {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 13px !important;
+      width: 100% !important;
+      margin: 22px 0 !important;
+    }
+    
+    #quiz-screen #options-list .skills-option {
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      gap: 15px !important;
+      width: 100% !important;
+      min-height: 70px;
+      box-sizing: border-box;
+      padding: 13px 16px !important;
+      margin: 0 !important;
+      border: 1px solid #dce7e9 !important;
+      border-radius: 16px !important;
+      background: #fff !important;
+      color: #1b2a35 !important;
+      text-align: right !important;
+      white-space: normal !important;
+      line-height: 1.9 !important;
+      cursor: pointer;
+      transition: border-color .2s, background .2s, transform .2s;
+    }
+    
+    #quiz-screen #options-list .skills-option:hover {
+      border-color: #0f4c5c !important;
+      background: #f5f9fa !important;
+      transform: translateY(-1px);
+    }
+    
+    #quiz-screen #options-list .skills-option.selected {
+      border: 2px solid #0f4c5c !important;
+      background: #eaf2f3 !important;
+    }
+    
+    #quiz-screen .skills-option-letter {
+      display: inline-flex !important;
+      flex: 0 0 42px !important;
+      width: 42px !important;
+      height: 42px !important;
+      box-sizing: border-box;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      background: #e3eef0;
+      color: #0f4c5c;
+      font-weight: 700;
+      font-size: 17px;
+    }
+    
+    #quiz-screen .skills-option-copy {
+      display: block;
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    
+    #quiz-screen .skills-option-check {
+      flex: 0 0 24px;
+      color: #0f4c5c;
+      font-size: 21px;
+      text-align: center;
+    }
+    
+    #quiz-screen .wizard-nav {
+      display: flex !important;
+      align-items: center;
+      justify-content: space-between !important;
+      gap: 14px;
+      margin-top: 24px;
+    }
+    
+    #quiz-screen .wizard-nav button,
+    #result-actions > * {
+      min-height: 48px;
+      padding: 12px 22px;
+      border-radius: 13px;
+      font: inherit;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    
+    #quiz-screen #next-btn {
+      background: #f4a300;
+      color: #1b2a35;
+      border: 1px solid #f4a300;
+    }
+    
+    #quiz-screen #back-btn {
+      background: #fff;
+      color: #0f4c5c;
+      border: 1px solid #0f4c5c;
+    }
+    
+    /* ===== شاشة النتائج ===== */
+    #result-screen .st-result-head {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    
+    #result-screen .st-result-head h1 {
+      color: #0f4c5c;
+      font-size: clamp(28px, 4vw, 38px);
+      margin: 14px 0;
+    }
+    
+    #result-screen .st-top {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    
+    #result-screen .skills-result-card {
+      min-width: 0;
+      padding: 23px;
+      background: #fff;
+      border: 1px solid #dce7e9;
+      border-radius: 20px;
+      box-shadow: 0 8px 24px rgba(15, 76, 92, .06);
+    }
+    
+    #result-screen .skills-result-card:first-child {
+      border: 2px solid #f4a300;
+      background: #fffaf0;
+    }
+    
+    #result-screen .skills-result-rank {
+      display: inline-block;
+      padding: 6px 11px;
+      border-radius: 9px;
+      background: #e3eef0;
+      color: #0f4c5c;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    
+    #result-screen .skills-result-name {
+      color: #0f4c5c;
+      font-size: 21px;
+      line-height: 1.6;
+      margin: 15px 0 8px;
+    }
+    
+    #result-screen .skills-result-desc,
+    #result-screen .skills-result-score {
+      color: #647780;
+      font-size: 14px;
+      line-height: 1.9;
+    }
+    
+    #result-screen .skills-result-track,
+    #result-screen .skills-chart-track {
+      width: 100%;
+      height: 10px;
+      overflow: hidden;
+      border-radius: 20px;
+      background: #e3eef0;
+      margin-top: 12px;
+    }
+    
+    #result-screen .skills-result-fill,
+    #result-screen .skills-chart-fill {
+      height: 100%;
+      border-radius: inherit;
+      background: #0f4c5c;
+      transition: width .5s ease;
+    }
+    
+    #result-screen .skills-result-card:first-child .skills-result-fill {
+      background: #f4a300;
+    }
+    
+    #result-screen .skills-result-percent {
+      display: block;
+      margin-top: 8px;
+      color: #0f4c5c;
+      font-weight: 700;
+      text-align: left;
+    }
+    
+    #result-screen .st-panel {
+      margin: 22px 0;
+    }
+    
+    #result-screen .st-panel h2 {
+      color: #0f4c5c;
+      font-size: 23px;
+      line-height: 1.7;
+    }
+    
+    #result-screen .skills-chart-heading {
+      color: #0f4c5c;
+      margin-top: 22px;
+    }
+    
+    #result-screen .skills-chart-intro {
+      color: #647780;
+      line-height: 1.9;
+    }
+    
+    #result-screen .skills-chart {
+      display: flex;
+      flex-direction: column;
+      gap: 17px;
+      margin-top: 20px;
+    }
+    
+    #result-screen .skills-chart-row {
+      padding: 13px 15px;
+      border-radius: 13px;
+      background: #f7f9fa;
+    }
+    
+    #result-screen .skills-chart-top {
+      background: #eaf2f3;
+    }
+    
+    #result-screen .skills-chart-topline {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      line-height: 1.8;
+    }
+    
+    #result-screen .skills-chart-name {
+      color: #1b2a35;
+      font-weight: 600;
+    }
+    
+    #result-screen .skills-chart-value {
+      color: #0f4c5c;
+      white-space: nowrap;
+    }
+    
+    #result-screen #related-majors {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    
+    #result-screen .skills-major-chip,
+    #result-screen .skills-major-list > * {
+      padding: 14px 16px;
+      border: 1px solid #dce7e9;
+      border-radius: 13px;
+      background: #f7f9fa;
+      color: #0f4c5c;
+      line-height: 1.8;
+    }
+    
+    #result-screen .st-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 17px;
+      margin: 20px 0;
+      border-radius: 15px;
+      background: #eaf2f3;
+      color: #315660;
+      line-height: 1.9;
+    }
+    
+    #result-screen .st-note p {
+      margin: 0;
+    }
+    
+    #result-screen .st-note-icon {
+      display: inline-flex;
+      flex: 0 0 28px;
+      height: 28px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: #0f4c5c;
+      color: #fff;
+      font-weight: 700;
+    }
+    
+    #result-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-top: 24px;
+    }
+    
+    #result-actions .skills-continue-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #f4a300;
+      color: #1b2a35;
+      border: 1px solid #f4a300;
+    }
+    
+    #result-actions .skills-restart-btn {
+      background: #fff;
+      color: #0f4c5c;
+      border: 1px solid #0f4c5c;
+    }
+    
+    @media (max-width: 700px) {
+      #result-screen .st-top {
+        grid-template-columns: 1fr;
+      }
+    
+      #result-screen #related-majors {
+        grid-template-columns: 1fr;
+      }
+    
+      #quiz-screen .wizard-card,
+      #result-screen .st-panel {
+        padding: 18px;
+        border-radius: 17px;
+      }
+    
+      #quiz-screen #options-list .skills-option {
+        gap: 11px !important;
+        padding: 12px !important;
+      }
+    
+      #quiz-screen .skills-option-letter {
+        flex-basis: 36px !important;
+        width: 36px !important;
+        height: 36px !important;
+      }
+    
+      #result-actions {
+        flex-direction: column;
+        align-items: stretch;
+      }
+    
+      #result-actions > * {
+        width: 100%;
+        box-sizing: border-box;
+        text-align: center;
+      }
+    }
+    </style>
+    
+    </header>
+
+    <main class="page">
+      <!-- 1) المقدمة -->
+      <section id="intro-screen" class="st-wrap st-intro">
+        <div class="st-intro-copy">
+          <span class="st-badge">اختياري · يكمّل اختبار التوجيه</span>
+          <h1>اكتشف مهاراتك <span class="st-accent">قبل ما تختار</span></h1>
+          <p class="lead muted">
+            مش متأكد شو نقاط قوتك؟ جاوب عن 20 موقفاً من حياتك اليومية، وبنعرف أي المهارات
+            الأقرب اليك
+          </p>
+          <div class="chip-row">
+            <span class="chip">20 موقفاً</span>
+            <span class="chip">حوالي 3 دقائق</span>
+            <span class="chip">8 مهارات</span>
+          </div>
+          <div class="st-actions st-actions-start">
+            <button type="button" id="start-btn" class="btn btn-primary">ابدأ الاختبار</button>
+            <a class="btn btn-ghost" id="skip-link" href="index.html">العودة للرئيسية</a>
+          </div>
+          <p class="st-hint">لا توجد إجابة صحيحة أو خاطئة. اختر الأقرب لك فعلاً، لا الأجمل.</p>
+        </div>
+
+        
+      </section>
+
+      <!-- 2) الأسئلة -->
+      <section id="quiz-screen" class="wizard hidden" aria-labelledby="question-title">
+        <div
+          class="progress"
+          id="progress-track"
+          role="progressbar"
+          aria-label="تقدم الاختبار"
+          aria-valuemin="0"
+          aria-valuemax="20"
+          aria-valuenow="1"
+        >
+          <span id="progress-bar"></span>
+        </div>
+        <p class="muted" id="step-label">السؤال 1 من 20</p>
+
+        <div class="wizard-card">
+          <h2 id="question-title">...</h2>
+          <p class="muted">اختر الخيار الأقرب لطريقتك فعلاً.</p>
+          <div class="st-options" id="options-list" role="radiogroup" aria-labelledby="question-title"></div>
+          <p class="st-alert" id="quiz-alert" role="alert" aria-live="polite"></p>
+          <div class="wizard-nav">
+            <button type="button" id="back-btn" class="btn btn-ghost">السابق</button>
+            <button type="button" id="next-btn" class="btn btn-primary">التالي</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3) النتيجة -->
+      
+<!-- 3) النتيجة المختصرة -->
+<section
+id="result-screen"
+class="st-wrap st-results hidden"
+aria-labelledby="result-title"
+>
+<div class="st-result-head">
+  <span class="st-badge">اكتمل الاختبار</span>
+  <h1 id="result-title">مهاراتك الأقوى</h1>
+  <p class="muted" id="result-lead"></p>
+</div>
+
+<div class="grid-3 st-top" id="top-skills"></div>
+
+<div class="st-note">
+  <span class="st-note-icon" aria-hidden="true">i</span>
+  <p>
+    هذه النتيجة تساعدك على تحديد مهاراتك، وستُستخدم ضمن اختبار التوجيه
+    لتقديم اقتراحات للتخصصات المناسبة. النتيجة استرشادية، ويمكنك تطوير
+    مهاراتك مع الوقت.
+  </p>
+</div>
+
+<div class="st-actions" id="result-actions"></div>
+</section>
+
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <div>© 2026 Next Step</div>
+        <div>الاختبار استرشادي وليس تشخيصاً نفسياً</div>
+      </div>
+    </footer>
+
+    <script src="js/api.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/skills-test.js"></script>
+  </body>
+</html>

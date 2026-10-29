@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>اختبار التوجيه | Next Step</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <div class="bg-pattern"></div>
+    <header class="site-header">
+      <div class="nav-wrap">
+        <a class="logo" href="index.html">
+          <span class="logo-mark">NS</span>
+          Next Step
+        </a>
+        <button class="menu-toggle" type="button" data-menu>القائمة</button>
+        <nav class="nav-links" data-nav>
+          <a href="index.html">الرئيسية</a>
+          <a class="active" href="assess.html">اختبار التوجيه</a>
+          <a href="majors.html">التخصصات</a>
+          <a href="universities.html">الجامعات</a>
+          <a href="about.html">عن المشروع</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="page">
+      <section class="page-hero">
+        <span class="kicker">5 أسئلة فقط</span>
+        <h1>اختبار اختيار التخصص</h1>
+        <p class="muted">أجب بصراحة. النتيجة ترتيب لاحتياجاتك، وليست حكماً نهائياً على مستقبلك.</p>
+      </section>
+
+      <section class="wizard">
+        <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+        <p class="muted" id="stepLabel">الخطوة 1 من 5</p>
+
+        <form class="wizard-card" id="assessForm">
+          <div class="step" data-step="0">
+            <h2>من أنت؟</h2>
+            <div class="field">
+              <label for="name">الاسم</label>
+              <input id="name" name="name" type="text" placeholder="مثال: سارة" required />
+            </div>
+            <div class="field">
+              <label for="city">مكان السكن</label>
+              <select id="city" name="city" required></select>
+            </div>
+            <div class="field">
+              <label for="stream">فرع التوجيهي</label>
+              <select id="stream" name="stream" required></select>
+            </div>
+            <div class="field">
+              <label>
+                <input type="checkbox" id="canMove" name="canMove" />
+                أستطيع الدراسة في مدينة أخرى داخل فلسطين
+              </label>
+            </div>
+          </div>
+
+          <div class="step hidden" data-step="1">
+            <h2>ما معدلك المتوقع أو الحالي؟</h2>
+            <p class="muted">حرّك المؤشر. يمكنك تعديل الرقم لاحقاً بعد صدور النتيجة الرسمية.</p>
+            <div class="field">
+              <label for="gpa">معدل التوجيهي</label>
+              <input id="gpa" name="gpa" type="range" min="50" max="99.9" step="0.1" value="80" />
+              <div class="gpa-value" id="gpaValue">80.0</div>
+            </div>
+          </div>
+
+          <div class="step hidden" data-step="2">
+            <h2>ما الذي يهمك حقاً؟</h2>
+            <p class="muted">اختر اهتماماً واحداً أو أكثر.</p>
+            <div class="choices" id="interestChoices"></div>
+          </div>
+
+          <div class="step hidden" data-step="3">
+            <h2>ما مهاراتك الأقوى؟</h2>
+            <p class="muted">اختر ما تجيده فعلاً، حتى لو كان بسيطاً.</p>
+            <div class="choices" id="skillChoices"></div>
+            <!-- ===== اختبار المهارات (اختياري) ===== -->
+<div class="optional-box">
+  <span class="optional-badge">اختياري</span>
+  <div class="optional-text">
+    <strong>مش متأكد من مهاراتك؟</strong>
+    <p class="muted">اختبار قصير (5 دقائق) يحدد نقاط قوتك ويعبّي هذه الخانة تلقائياً. إجاباتك الحالية تنحفظ وترجع لهون.</p>
+  </div>
+  <a class="btn btn-ghost" id="skillsTestLink" href="skills-test.html?from=assess">جرّب اختبار المهارات</a>
+</div>
+
+<p class="muted hidden" id="skillsFilledNote">✓ تم اختيار هذه المهارات من نتيجة اختبار المهارات. يمكنك تعديلها.</p>
+          </div>
+
+          <div class="step hidden" data-step="4">
+            <h2>الوضع المالي للدراسة</h2>
+            <p class="muted">يساعدنا على ترجيح التخصصات والجامعات ذات التكلفة المناسبة.</p>
+            <div class="choices" id="financeChoices">
+              <button type="button" class="choice" data-finance="low">محدود / أبحث عن تكلفة أقل</button>
+              <button type="button" class="choice selected" data-finance="medium">متوسط</button>
+              <button type="button" class="choice" data-finance="high">أستطيع تحمّل تكلفة أعلى</button>
+            </div>
+          </div>
+
+          <div class="wizard-nav">
+            <button type="button" class="btn btn-ghost" id="prevBtn">السابق</button>
+            <button type="button" class="btn btn-primary" id="nextBtn">التالي</button>
+          </div>
+        </form>
+
+        
+        <div id="results" class="hidden"></div>
+
+        
+<!-- حاسبة المواصلات -->
+<section id="transportCalculator" class="transport-calculator card hidden">
+  <div class="transport-heading">
+    <span class="transport-icon" aria-hidden="true">⇄</span>
+    <div>
+      <h2>احسبي تكلفة المواصلات</h2>
+      <p class="muted">
+        قدّري تكلفة الذهاب والعودة حسب مدينة سكنك والجامعة.
+      </p>
+    </div>
+  </div>
+
+  <div class="transport-form">
+    <div class="transport-field">
+      <label for="transportFrom">مدينة السكن</label>
+      <select id="transportFrom"></select>
+    </div>
+
+    <div class="transport-field">
+      <label for="transportTo">مدينة الجامعة</label>
+      <select id="transportTo"></select>
+    </div>
+
+    <div class="transport-field">
+      <label for="transportDays">أيام الدوام أسبوعيًا</label>
+      <select id="transportDays">
+        <option value="1">يوم واحد</option>
+        <option value="2">يومان</option>
+        <option value="3">3 أيام</option>
+        <option value="4">4 أيام</option>
+        <option value="5" selected>5 أيام</option>
+        <option value="6">6 أيام</option>
+      </select>
+    </div>
+  </div>
+
+  <button type="button" class="btn btn-primary" id="transportCalculate">
+    احسب التكلفة
+  </button>
+
+  <p id="transportError" class="transport-error hidden" role="alert"></p>
+
+  <div id="transportOutput" class="transport-output hidden" aria-live="polite">
+    <div class="transport-price-grid">
+      <div class="transport-price-box">
+        <span>ذهاب فقط</span>
+        <strong id="transportOneWay">—</strong>
+      </div>
+      <div class="transport-price-box">
+        <span>ذهاب وعودة يوميًا</span>
+        <strong id="transportDaily">—</strong>
+      </div>
+      <div class="transport-price-box">
+        <span>التكلفة الأسبوعية</span>
+        <strong id="transportWeekly">—</strong>
+      </div>
+      <div class="transport-price-box">
+        <span>التكلفة الشهرية التقديرية</span>
+        <strong id="transportMonthly">—</strong>
+      </div>
+    </div>
+
+    <p class="transport-note">
+      الأسعار تقديرية وتجريبية لحين التحقق من أجور المواصلات الفعلية.
+      التكلفة الشهرية محسوبة على أساس 4 أسابيع.
+    </p>
+  </div>
+</section>
+
+        <div id="saveResultSection" class="save-result-section hidden">
+          <button type="button" id="saveResultBtn" class="btn btn-primary">
+            احفظ النتيجة
+          </button>
+        
+          <p id="saveResultMessage" class="muted hidden">
+            يجب تسجيل الدخول أو إنشاء حساب لحفظ نتيجتك.
+          </p>
+        
+          <div id="saveResultLinks" class="hidden">
+            <a href="login.html" class="btn btn-primary">تسجيل الدخول</a>
+            <a href="register.html" class="btn btn-ghost">إنشاء حساب</a>
+          </div>
+        </div>
+
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <div>© 2027 Next Step</div>
+        <div>النتيجة استرشادية وليست بديلاً عن القبول الرسمي للجامعات</div>
+      </div>
+    </footer>
+    <script src="js/api.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/assess.js"></script>
+    <script src="js/transport.js"></script>
+  </body>
+</html>

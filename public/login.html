@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f7fbff">
+  <title>تسجيل الدخول | Next Step</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+<body>
+  <div class="bg-pattern"></div>
+
+  <main class="auth-page">
+    <a class="auth-logo" href="index.html">
+      <span class="auth-logo-mark">NS</span>
+      <span>Next Step<span class="logo-star"> ✦</span></span>
+    </a>
+
+    <section class="auth-card">
+      <a class="auth-back" href="index.html">→ العودة للرئيسية</a>
+
+      <div class="auth-icon">✦</div>
+      <span class="auth-kicker">أهلًا بعودتك</span>
+      <h1>سجّل الدخول</h1>
+      <p class="auth-description">
+        ادخل إلى حسابك لمتابعة رحلتك نحو التخصص الجامعي الأنسب.
+      </p>
+
+      <form id="loginForm" novalidate>
+        <div class="auth-field">
+          <label for="email">البريد الإلكتروني</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            placeholder="example@email.com"
+            autocomplete="email"
+            required
+          >
+        </div>
+
+        <div class="auth-field">
+          <label for="password">كلمة السر</label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            placeholder="أدخلي كلمة السر"
+            autocomplete="current-password"
+            required
+          >
+        </div>
+
+        <div class="auth-extra">
+          <a href="forgot-pas.html">نسيتِ كلمة السر؟</a>
+        </div>
+
+        <button class="auth-submit" type="submit">تسجيل الدخول</button>
+        <p class="auth-message" id="authMessage" role="status" aria-live="polite"></p>
+      </form>
+
+      <div class="auth-switch">
+        ما عندك حساب؟
+        <a href="register.html">أنشئي حسابًا جديدًا</a>
+      </div>
+    </section>
+
+    <p class="auth-footer">خطوتك الجامعية التالية تبدأ من هنا ✨</p>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>
