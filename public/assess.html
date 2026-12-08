@@ -11,6 +11,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/tests.css" />
   </head>
   <body>
     <div class="bg-pattern"></div>
@@ -54,6 +55,11 @@
               <select id="city" name="city" required></select>
             </div>
             <div class="field">
+              <label for="village">القرية أو البلدة (اختياري)</label>
+              <select id="village" name="village"></select>
+              <p class="muted">إذا كنت تسكن في قرية تابعة لهذه المدينة اخترها، لنحسب مواصلاتك منها.</p>
+            </div>
+            <div class="field">
               <label for="stream">فرع التوجيهي</label>
               <select id="stream" name="stream" required></select>
             </div>
@@ -76,9 +82,30 @@
           </div>
 
           <div class="step hidden" data-step="2">
-            <h2>ما الذي يهمك حقاً؟</h2>
-            <p class="muted">اختر اهتماماً واحداً أو أكثر.</p>
-            <div class="choices" id="interestChoices"></div>
+            <h2>ما الذي تحبه وتتمنى أن تعمل فيه؟</h2>
+            <p class="muted">
+              اختبار الميول والهوايات يعرّفنا على رغباتك، وله وزن أكبر من المهارات في ترتيب التخصصات.
+              هذه الخطوة اختيارية: اضغط "التالي" لتخطيها.
+            </p>
+
+            <div class="optional-box" id="desiresInvite">
+              <span class="optional-badge">اختياري</span>
+              <div class="optional-text">
+                <strong>اختبار الميول والهوايات</strong>
+                <p class="muted">عبارات قصيرة وقائمة هوايات (حوالي 3 دقائق) عن ما تحبه، لا عن ما تتقنه. إجاباتك الحالية تنحفظ وترجع لهون.</p>
+              </div>
+              <a class="btn btn-primary" id="desiresTestLink" href="desires-test.html?from=assess">ابدأ اختبار الميول والهوايات</a>
+            </div>
+            <p class="muted hidden" data-login-note>يتطلب الاختبار تسجيل الدخول. إجاباتك هنا تبقى محفوظة وتعود إليها بعد الدخول.</p>
+
+            <div class="hidden" id="desiresDone">
+              <p><span class="test-done">أكملت اختبار الميول والهوايات ✓</span></p>
+              <p class="muted">أقوى ميولك، وستُستخدم في ترتيب التخصصات:</p>
+              <div id="desiresSummary"></div>
+              <div class="test-actions">
+                <a class="btn btn-ghost" id="desiresRetakeLink" href="desires-test.html?from=assess">إعادة الاختبار</a>
+              </div>
+            </div>
           </div>
 
           <div class="step hidden" data-step="3">
@@ -94,6 +121,8 @@
   </div>
   <a class="btn btn-ghost" id="skillsTestLink" href="skills-test.html?from=assess">جرّب اختبار المهارات</a>
 </div>
+
+<p class="muted hidden" data-login-note>يتطلب اختبار المهارات تسجيل الدخول. إجاباتك هنا تبقى محفوظة وتعود إليها بعد الدخول.</p>
 
 <p class="muted hidden" id="skillsFilledNote">✓ تم اختيار هذه المهارات من نتيجة اختبار المهارات. يمكنك تعديلها.</p>
           </div>
@@ -125,7 +154,7 @@
     <div>
       <h2>احسبي تكلفة المواصلات</h2>
       <p class="muted">
-        قدّري تكلفة الذهاب والعودة حسب مدينة سكنك والجامعة.
+        قدّري تكلفة الذهاب والعودة من مكان سكنك (المدينة أو القرية) إلى الجامعة.
       </p>
     </div>
   </div>
@@ -137,7 +166,12 @@
     </div>
 
     <div class="transport-field">
-      <label for="transportTo">مدينة الجامعة</label>
+      <label for="transportVillage">القرية أو البلدة</label>
+      <select id="transportVillage"></select>
+    </div>
+
+    <div class="transport-field">
+      <label for="transportTo">الجامعة / الكلية</label>
       <select id="transportTo"></select>
     </div>
 
@@ -179,6 +213,8 @@
         <strong id="transportMonthly">—</strong>
       </div>
     </div>
+
+    <p id="transportBreakdown" class="transport-note"></p>
 
     <p class="transport-note">
       الأسعار تقديرية وتجريبية لحين التحقق من أجور المواصلات الفعلية.

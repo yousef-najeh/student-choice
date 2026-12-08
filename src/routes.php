@@ -33,6 +33,7 @@ return function (Router $r): void {
     $r->post('/api/login', [AuthController::class, 'login']);
     $r->post('/api/logout', [AuthController::class, 'logout'], $auth);
     $r->get('/api/user', [AuthController::class, 'user'], $auth);
+    $r->put('/api/user/test-results', [AuthController::class, 'saveTestResults'], $auth);
 
     // --- Saved guidance-test results & support tickets ---
     $r->get('/api/assessments', [AssessmentController::class, 'index'], $auth);
@@ -48,6 +49,8 @@ return function (Router $r): void {
         'campuses' => Admin\CampusController::class,
         'majors' => Admin\MajorController::class,
         'scholarships' => Admin\ScholarshipController::class,
+        'villages' => Admin\VillageController::class,
+        'city-routes' => Admin\CityRouteController::class,
     ];
     foreach ($resources as $uri => $controller) {
         $r->get("/api/admin/$uri", [$controller, 'index'], $admin);

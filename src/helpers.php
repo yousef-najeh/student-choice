@@ -105,6 +105,34 @@ function json_list(?string $value): array
     return is_array($list) ? array_values($list) : [];
 }
 
+/**
+ * A desires-test result as sent by the browser, reduced to {desire code:
+ * percent 0-100} for the codes in config/nextstep.php. Null if it isn't a
+ * result at all (the test was skipped), so "skipped" and "0% everywhere" stay
+ * different.
+ */
+function desire_percents(mixed $value): ?array
+{
+    return code_percents($value, array_column(config('nextstep.desires'), 'id'));
+}
+
+/** {code: percent 0-100} for the given known codes; null if $value has none of them. */
+function code_percents(mixed $value, array $codes): ?array
+{
+    if (! is_array($value)) {
+        return null;
+    }
+
+    $clean = [];
+    foreach ($codes as $code) {
+        if (is_numeric($value[$code] ?? null)) {
+            $clean[$code] = max(0, min(100, (int) round((float) $value[$code])));
+        }
+    }
+
+    return $clean ?: null;
+}
+
 function e(mixed $value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');

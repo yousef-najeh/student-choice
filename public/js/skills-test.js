@@ -1,5 +1,8 @@
 "use strict";
 
+// الاختبار للمسجَّلين فقط: الزائر يُحوَّل إلى تسجيل الدخول ثم يعود إلى هذه الصفحة (requireLogin في api.js).
+const skillsTestAllowed = requireLogin();
+
 // ========================================
 // 1. المهارات الثماني
 // ========================================
@@ -368,6 +371,8 @@ function renderQuestion() {
 // ========================================
 
 function startQuiz() {
+  if (!skillsTestAllowed) return;
+
   current = 0;
   answers = Array(questions.length).fill(null);
 
@@ -624,6 +629,19 @@ function showResults() {
       JSON.stringify(scores.slice(0, 3).map((item) => item.category))
     );
   
+    // النتيجة كاملة برموز SKILLS في data.js (وهي بترتيب A-H نفسه): أعلى ثلاث مهارات ونسبة كل مهارة.
+    // تُحفظ في الجلسة وفي حساب الطالب المسجَّل؛ وإن سجّل دخوله لاحقًا حُفظت حينها (syncTestResultsWithAccount).
+    const skillId = (category) => (SKILLS[order.indexOf(category)] || {}).id;
+    const fullResult = {
+      top: scores.slice(0, 3).map((item) => skillId(item.category)).filter(Boolean),
+      percents: Object.fromEntries(
+        scores.filter((item) => skillId(item.category)).map((item) => [skillId(item.category), item.percentage])
+      )
+    };
+
+    setSkillResults(fullResult);
+    saveTestResultsToAccount({ skills: fullResult });
+
     // حفظ أن الطالب رجع من اختبار المهارات
     sessionStorage.setItem("nextStepReturnToSkills", "true");
   
@@ -633,9 +651,16 @@ function showResults() {
       actions.replaceChildren();
   
       const continueButton = document.createElement("a");
-      continueButton.href = "assess.html?from=skills-test";
       continueButton.className = "skills-continue-btn";
-      continueButton.textContent = "العودة إلى المهارات ومتابعة التوجيه ←";
+
+      // ?from=profile: فُتح الاختبار من صفحة ملفي، فيعود إليها بدل اختبار التوجيه.
+      if (new URLSearchParams(window.location.search).get("from") === "profile") {
+        continueButton.href = "profile.html";
+        continueButton.textContent = "العودة إلى ملفي ←";
+      } else {
+        continueButton.href = "assess.html?from=skills-test";
+        continueButton.textContent = "العودة إلى المهارات ومتابعة التوجيه ←";
+      }
   
       const restartButton = document.createElement("button");
       restartButton.type = "button";

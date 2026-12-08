@@ -26,6 +26,9 @@ const Api = (() => {
   function clearSession() {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
+    // A test result kept for this browser session belongs to whoever just logged out.
+    sessionStorage.removeItem('nextStepDesireResults');
+    sessionStorage.removeItem('nextStepSkillTestResult');
   }
 
   async function request(method, path, body) {
@@ -112,7 +115,7 @@ function esc(value) {
 }
 
 /*
- * Header: add "نتائجي" / "لوحة الإدارة" / login-logout links to the page's nav,
+ * Header: add "ملفي" + "نتائجي" / "لوحة الإدارة" / login-logout links to the page's nav,
  * and fill in the user badge on the home page. Runs right away: the script
  * tag sits after the header, so it's already in the page.
  */
@@ -137,7 +140,10 @@ function esc(value) {
   }
 
   if (user && user.role === 'admin') addLink('admin.html', 'لوحة الإدارة');
-  else if (user) addLink('my-results.html', 'نتائجي');
+  else if (user) {
+    addLink('profile.html', 'ملفي');
+    addLink('my-results.html', 'نتائجي');
+  }
 
   // The home page has its own user badge and logout button in .header-left.
   const pill = document.querySelector('.user-pill');

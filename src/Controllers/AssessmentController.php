@@ -40,7 +40,7 @@ final class AssessmentController
     }
 
     /**
-     * Body: {answers: {name, city, stream, canMove, gpa, interests, skills, finance},
+     * Body: {answers: {name, city, village, stream, canMove, gpa, desires, skills, finance},
      *        results: [{major_id, score, reasons: [..]}, ...]}
      */
     public function store(Request $request): Response
@@ -89,10 +89,14 @@ final class AssessmentController
         return [
             'name' => $text($answers['name'] ?? ''),
             'city' => $text($answers['city'] ?? ''),
+            // The village inside that city's area, or '' for living in the city itself.
+            'village' => $text($answers['village'] ?? ''),
             'stream' => $text($answers['stream'] ?? ''),
             'canMove' => (bool) ($answers['canMove'] ?? false),
             'gpa' => is_numeric($gpa) ? max(0.0, min(100.0, (float) $gpa)) : null,
             'interests' => $codes($answers['interests'] ?? []),
+            // The desires and hobbies test result used for this run; null if the student skipped it.
+            'desires' => desire_percents($answers['desires'] ?? null),
             'skills' => $codes($answers['skills'] ?? []),
             'finance' => in_array($finance, ['low', 'medium', 'high'], true) ? $finance : 'medium',
         ];

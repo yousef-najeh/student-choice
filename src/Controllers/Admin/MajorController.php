@@ -13,7 +13,7 @@ use App\Resources\MajorResource;
 final class MajorController
 {
     /** Validated fields stored as JSON arrays. */
-    private const LIST_COLUMNS = ['careers', 'interests', 'skills'];
+    private const LIST_COLUMNS = ['careers', 'interests', 'desires', 'skills'];
 
     /** Validated fields that are pivot id lists, not columns of majors. */
     private const PIVOTS = ['tawjihi_branch_ids', 'institution_ids'];
@@ -66,6 +66,7 @@ final class MajorController
     private function validate(Request $request): array
     {
         $interests = implode(',', array_column(config('nextstep.interests'), 'id'));
+        $desires = implode(',', array_column(config('nextstep.desires'), 'id'));
         $skills = implode(',', array_column(config('nextstep.skills'), 'id'));
 
         return Validator::validate($request->all(), [
@@ -81,6 +82,8 @@ final class MajorController
             'careers.*' => ['string', 'max:255'],
             'interests' => ['sometimes', 'array'],
             'interests.*' => ["in:$interests"],
+            'desires' => ['sometimes', 'array'],
+            'desires.*' => ["in:$desires"],
             'skills' => ['sometimes', 'array'],
             'skills.*' => ["in:$skills"],
             'tawjihi_branch_ids' => ['sometimes', 'array'],

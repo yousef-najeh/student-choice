@@ -2,10 +2,13 @@
 /**
  * Generated at /js/data.js by CatalogController::dataJs. The constants have
  * the same names and shapes as NextStep's original hand-written data.js,
- * filled from the database; the helper functions below are NextStep's own,
- * unchanged.
+ * filled from the database; getUniversity() and getStreamLabel() are
+ * NextStep's own, unchanged. The transport constants and getTransportCost()
+ * replace NextStep's placeholder TRANSPORT_COSTS table.
  *
- * @var array $cities $streams $interests $skills $universities $majors
+ * @var array $cities $streams $desires $skills $universities $majors $villages
+ * @var object $cityRoutes
+ * @var int|float $inCityFare
  */
 $js = fn (mixed $value): string => json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
 ?>
@@ -15,7 +18,8 @@ const CITIES = <?= $js($cities) ?>;
 
 const STREAMS = <?= $js($streams) ?>;
 
-const INTERESTS = <?= $js($interests) ?>;
+// أنواع الميول: ما يرغب الطالب في عمله. يقيسها اختبار الميول والهوايات، والتخصصات موسومة بها.
+const DESIRES = <?= $js($desires) ?>;
 
 const SKILLS = <?= $js($skills) ?>;
 
@@ -39,37 +43,50 @@ function getStreamLabel(id) {
 }
 
 /*
-  أسعار المواصلات بالشيكل.
-  هذه قيم تجريبية للتوضيح فقط، وليست أسعارًا فعلية.
-  عدّليها بعد جمع الأسعار من مصادر موثوقة.
+  المواصلات: الأسعار باتجاه واحد بالشيكل، وتُدار من لوحة الإدارة.
+  VILLAGES     [{name, city, price}]  price = أجرة القرية إلى مدينتها
+  CITY_ROUTES  {"مدينة|مدينة": price}  نفس السعر في الاتجاهين
+  IN_CITY_FARE أجرة التنقل داخل المدينة إلى جامعة في المدينة نفسها
 */
 
-const TRANSPORT_COSTS = {
-  "طولكرم": {
-    "نابلس": 10,
-    "رام الله": 20,
-    "الخليل": 35
-  },
-  "نابلس": {
-    "طولكرم": 10,
-    "رام الله": 15,
-    "الخليل": 30
-  },
-  "رام الله": {
-    "طولكرم": 20,
-    "نابلس": 15,
-    "الخليل": 25
-  },
-  "الخليل": {
-    "طولكرم": 35,
-    "نابلس": 30,
-    "رام الله": 25
-  }
-};
+const VILLAGES = <?= $js($villages) ?>;
 
-function getTransportCost(homeCity, universityCity) {
-  if (homeCity === universityCity) return 0;
+const CITY_ROUTES = <?= $js($cityRoutes) ?>;
 
-  return TRANSPORT_COSTS[homeCity]?.[universityCity] ?? null;
+const IN_CITY_FARE = <?= $js($inCityFare) ?>;
+
+function getVillages(city) {
+  return VILLAGES.filter((v) => v.city === city);
 }
 
+/*
+  تكلفة الذهاب فقط من السكن إلى الجامعة:
+    داخل المدينة ← جامعة في المدينة نفسها:  IN_CITY_FARE
+    داخل المدينة ← مدينة أخرى:              سعر المسار بين المدينتين
+    قرية ← جامعة في مدينتها:                سعر القرية + IN_CITY_FARE
+    قرية ← مدينة أخرى:                      سعر القرية + سعر المسار بين المدينتين
+  villageName فارغ = يسكن في المدينة نفسها.
+  تعيد {village, inCity, cityRoute, total} أو null إذا لم يتوفر سعر.
+*/
+function getTransportCost(homeCity, villageName, universityCity) {
+  if (!homeCity || !universityCity) return null;
+
+  let village = 0;
+  if (villageName) {
+    const v = VILLAGES.find((x) => x.city === homeCity && x.name === villageName);
+    if (!v) return null;
+    village = v.price;
+  }
+
+  let inCity = 0;
+  let cityRoute = 0;
+  if (homeCity === universityCity) {
+    inCity = IN_CITY_FARE;
+  } else {
+    const price = CITY_ROUTES[homeCity + "|" + universityCity] ?? CITY_ROUTES[universityCity + "|" + homeCity];
+    if (price === undefined) return null;
+    cityRoute = price;
+  }
+
+  return { village, inCity, cityRoute, total: village + inCity + cityRoute };
+}

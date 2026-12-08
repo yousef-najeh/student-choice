@@ -8,10 +8,13 @@ const results = document.getElementById("results");
   if (!form) return;
 
   const city = document.getElementById("city");
+  const village = document.getElementById("village");
   const stream = document.getElementById("stream");
   const gpa = document.getElementById("gpa");
   const gpaValue = document.getElementById("gpaValue");
-  const interestBox = document.getElementById("interestChoices");
+  const desiresInvite = document.getElementById("desiresInvite");
+  const desiresDone = document.getElementById("desiresDone");
+  const desiresSummary = document.getElementById("desiresSummary");
   const skillBox = document.getElementById("skillChoices");
   const steps = Array.from(document.querySelectorAll(".step"));
   const nextBtn = document.getElementById("nextBtn");
@@ -27,9 +30,11 @@ let current = 0;
 // التمييز بين بدء اختبار جديد والعودة من اختبار المهارات
 const params = new URLSearchParams(window.location.search);
 const returnedFromSkills = params.get("from") === "skills-test";
+// العودة من اختبار الميول والهوايات (الخطوة 3)
+const returnedFromDesires = params.get("from") === "desires-test";
 
 // مسح البيانات القديمة عند فتح اختبار التوجيه بشكل عادي
-if (!returnedFromSkills) {
+if (!returnedFromSkills && !returnedFromDesires) {
   sessionStorage.removeItem("nextStepAssessment");
   sessionStorage.removeItem("nextStepSkillResults");
 }
@@ -41,6 +46,35 @@ if (!returnedFromSkills) {
     opt.textContent = c;
     city.appendChild(opt);
   });
+
+  // قرى المدينة المختارة؛ الخيار الأول (قيمة فارغة) = السكن في المدينة نفسها.
+  function fillVillages(selectedVillage) {
+    village.replaceChildren();
+
+    const inCity = document.createElement("option");
+    inCity.value = "";
+    inCity.textContent = "أسكن في المدينة نفسها";
+    village.appendChild(inCity);
+
+    getVillages(city.value).forEach(function (v) {
+      const opt = document.createElement("option");
+      opt.value = v.name;
+      opt.textContent = v.name;
+      village.appendChild(opt);
+    });
+
+    village.value = selectedVillage || "";
+    if (village.selectedIndex === -1) village.value = "";
+  }
+
+  fillVillages("");
+
+  city.addEventListener("change", function () {
+    fillVillages("");
+    saveAssessmentState();
+  });
+
+  village.addEventListener("change", saveAssessmentState);
 
   STREAMS.forEach(function (s) {
     const opt = document.createElement("option");
@@ -70,7 +104,30 @@ if (!returnedFromSkills) {
     });
   }
 
-  renderChoices(interestBox, INTERESTS, "interest");
+  // الخطوة 3: دعوة إلى اختبار الميول والهوايات، أو ملخص نتيجته إن كان الطالب أجراه
+  // (في هذه الجلسة، أو سابقًا وحُفظت في حسابه).
+  function updateDesiresStep() {
+    const desires = getDesireResults();
+
+    desiresInvite.classList.toggle("hidden", Boolean(desires));
+    desiresDone.classList.toggle("hidden", !desires);
+    if (desires) renderDesireBars(desiresSummary, desires, 3);
+  }
+
+  updateDesiresStep();
+
+  // الاختباران الاختياريان للمسجَّلين فقط؛ نوضّح ذلك للزائر قبل أن يضغط.
+  if (!Api.getToken()) {
+    document.querySelectorAll("[data-login-note]").forEach(function (note) {
+      note.classList.remove("hidden");
+    });
+  }
+
+  document.querySelectorAll("#desiresTestLink, #desiresRetakeLink").forEach(function (link) {
+    link.addEventListener("click", function () {
+      saveAssessmentState();
+    });
+  });
   renderChoices(skillBox, SKILLS, "skill");
 
   document.querySelectorAll("[data-finance]").forEach(function (btn) {
@@ -107,10 +164,10 @@ if (!returnedFromSkills) {
     const state = {
       name: document.getElementById("name").value,
       city: city.value,
+      village: village.value,
       stream: stream.value,
       canMove: document.getElementById("canMove").checked,
       gpa: gpa.value,
-      interests: selected(interestBox, "data-interest"),
       skills: selected(skillBox, "data-skill"),
       finance: financeButton ? financeButton.dataset.finance : null,
       currentStep: current
@@ -164,6 +221,8 @@ if (!returnedFromSkills) {
 
       document.getElementById("name").value = state.name || "";
       city.value = state.city || "";
+      if (city.selectedIndex === -1) city.selectedIndex = 0;
+      fillVillages(state.village);
       stream.value = state.stream || "";
 
       document.getElementById("canMove").checked =
@@ -172,11 +231,6 @@ if (!returnedFromSkills) {
       gpa.value = state.gpa || 80;
       gpaValue.textContent = Number(gpa.value).toFixed(1);
 
-      restoreChoices(
-        interestBox,
-        "data-interest",
-        state.interests || []
-      );
 
       restoreChoices(
         skillBox,
@@ -201,6 +255,9 @@ if (!returnedFromSkills) {
         }
       
         current = 3;
+        history.replaceState(null, "", "assess.html");
+      } else if (returnedFromDesires) {
+        current = 2;
         history.replaceState(null, "", "assess.html");
       } else {
         // فتح اختبار جديد يبدأ من الخطوة الأولى دائمًا.
@@ -307,10 +364,6 @@ if (!returnedFromSkills) {
       }
     }
 
-    if (current === 2 && selected(interestBox, "data-interest").length === 0) {
-      alert("اختر اهتماماً واحداً على الأقل.");
-      return false;
-    }
 
     if (current === 3 && selected(skillBox, "data-skill").length === 0) {
       alert("اختر مهارة واحدة على الأقل، أو جرّب اختبار المهارات.");
@@ -356,10 +409,12 @@ if (!returnedFromSkills) {
     const profile = {
       name: document.getElementById("name").value.trim(),
       city: city.value,
+      village: village.value,
       stream: stream.value,
       canMove: document.getElementById("canMove").checked,
       gpa: gpa.value,
-      interests: selected(interestBox, "data-interest"),
+      // نتيجة اختبار الميول والهوايات {نوع: نسبة}، أو null إذا تخطاه الطالب.
+      desires: getDesireResults(),
       skills: selected(skillBox, "data-skill"),
       finance: financeButton ? financeButton.dataset.finance : "medium"
     };
@@ -375,7 +430,11 @@ if (!returnedFromSkills) {
         .map(getUniversity)
         .filter(Boolean)
         .map(function (u) {
-          return '<span class="pill">' + u.name + " · " + u.city + "</span>";
+          // تكلفة الذهاب والعودة يوميًا من سكن الطالب (قريته أو مدينته) إلى هذه الجامعة.
+          const cost = getTransportCost(profile.city, profile.village, u.city);
+          const transport = cost ? " · مواصلات يومية " + cost.total * 2 + " شيكل" : "";
+
+          return '<span class="pill">' + u.name + " · " + u.city + transport + "</span>";
         })
         .join("");
 
@@ -426,7 +485,7 @@ if (!returnedFromSkills) {
       "، فرع " +
       getStreamLabel(profile.stream) +
       "، والسكن في " +
-      profile.city +
+      (profile.village ? profile.village + " (" + profile.city + ")" : profile.city) +
       ". هذه اقتراحات استرشادية.</p><div class='results-list'>" +
       cards +
       '</div><div class="results-actions">' +
@@ -442,30 +501,8 @@ if (!returnedFromSkills) {
     });
 
     document.getElementById("openTransport").addEventListener("click", function () {
-      const transportSection = document.getElementById("transportCalculator");
-      const fromSelect = document.getElementById("transportFrom");
-      const toSelect = document.getElementById("transportTo");
-
-      if (!transportSection || !fromSelect || !toSelect) {
-        console.error("لم يتم العثور على عناصر حاسبة المواصلات في assess.html");
-        return;
-      }
-
-      fromSelect.innerHTML = CITIES.map(function (cityName) {
-        return '<option value="' + cityName + '">' + cityName + "</option>";
-      }).join("");
-
-      toSelect.innerHTML = CITIES.map(function (cityName) {
-        return '<option value="' + cityName + '">' + cityName + "</option>";
-      }).join("");
-
-      fromSelect.value = profile.city;
-      transportSection.classList.remove("hidden");
-
-      transportSection.scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-      });
+      // معرّفة في js/transport.js: تعبّئ الحاسبة بمدينة وقرية الطالب وتعرضها.
+      openTransportCalculator(profile);
     });
 
     setupSaveResult(profile, matches);
@@ -524,4 +561,22 @@ if (!returnedFromSkills) {
   }
 
   restoreAssessmentState();
+
+  // طالب مسجَّل: استخدم نتيجتي اختباريه المحفوظتين في حسابه دون إعادتهما.
+  syncTestResultsWithAccount()
+    .then(function (user) {
+      if (!user || !user.profile) return;
+
+      updateDesiresStep();
+
+      const savedSkills = user.profile.skills_result || [];
+      if (savedSkills.length && selected(skillBox, "data-skill").length === 0) {
+        restoreChoices(skillBox, "data-skill", savedSkills);
+        if (skillsFilledNote) skillsFilledNote.classList.remove("hidden");
+        saveAssessmentState();
+      }
+    })
+    .catch(function (error) {
+      console.error("تعذّر تحميل نتائج الاختبارات المحفوظة:", error);
+    });
 })();

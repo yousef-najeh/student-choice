@@ -61,7 +61,7 @@
     const summary =
       "معدل " + (a.gpa !== null && a.gpa !== undefined ? Number(a.gpa).toFixed(1) : "—") +
       "، فرع " + esc(getStreamLabel(a.stream)) +
-      "، السكن في " + esc(a.city || "—");
+      "، السكن في " + esc(a.village ? a.village + " (" + (a.city || "—") + ")" : a.city || "—");
 
     return (
       '<div class="wizard-card" style="margin-bottom: 24px" data-assessment="' + assessment.id + '">' +
@@ -73,6 +73,27 @@
       "<div class='results-list'>" + assessment.results.map(renderResult).join("") + "</div>" +
       "</div>"
     );
+  }
+
+  // بطاقة نتيجة اختبار الميول والهوايات المحفوظة في الحساب، أو دعوة لإجرائه.
+  function renderDesiresCard(desires) {
+    const card = document.getElementById("desiresCard");
+    if (!card) return;
+
+    card.innerHTML =
+      '<div class="wizard-card" style="margin-bottom: 24px">' +
+      '<div class="test-card-head"><h2>ميولي وهواياتي</h2>' +
+      (desires ? '<span class="test-done">أكملت الاختبار ✓</span>' : "") +
+      "</div>" +
+      (desires
+        ? '<div id="desiresCardBars"></div>'
+        : "<p class='muted'>لم تُجرِ اختبار الميول والهوايات بعد. هو اختياري، ونتيجته ترفع دقة ترتيب التخصصات.</p>") +
+      '<div class="test-actions">' +
+      (desires ? "" : '<a class="btn btn-primary" href="desires-test.html?from=profile">ابدأ الاختبار</a>') +
+      '<a class="btn btn-ghost" href="profile.html">ملفي</a>' +
+      "</div></div>";
+
+    if (desires) renderDesireBars(document.getElementById("desiresCardBars"), desires, 3);
   }
 
   function render(assessments) {
@@ -109,6 +130,8 @@
             return '<span class="chip">🎓 ' + esc(s.name) + (s.discount_percentage !== null ? " — " + s.discount_percentage + "%" : "") + "</span>";
           })
           .join("");
+
+        if (user.profile) renderDesiresCard(user.profile.desires_result);
 
         render(responses[1].data);
       })

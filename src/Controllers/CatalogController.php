@@ -18,10 +18,14 @@ final class CatalogController
         return Response::view('data.js', [
             'cities' => NextStepCatalog::cities(),
             'streams' => NextStepCatalog::streams(),
-            'interests' => config('nextstep.interests'),
+            'desires' => config('nextstep.desires'),
             'skills' => config('nextstep.skills'),
             'universities' => NextStepCatalog::universities(),
             'majors' => NextStepCatalog::majors(),
+            'villages' => NextStepCatalog::villages(),
+            // (object) so an empty list is still written as {} rather than [].
+            'cityRoutes' => (object) NextStepCatalog::cityRoutes(),
+            'inCityFare' => config('nextstep.transport.in_city_fare'),
         ])->withHeaders([
             'Content-Type' => 'application/javascript; charset=utf-8',
             // Always fetch fresh, so admin changes show up on the next page load.

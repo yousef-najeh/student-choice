@@ -26,7 +26,7 @@ final class MajorRepository
     }
 
     /**
-     * Decodes the JSON list columns (careers, interests, skills) and adds
+     * Decodes the JSON list columns (careers, interests, desires, skills) and adds
      * 'field_of_study', 'degree_level' (row or null), 'tawjihi_branches' and
      * 'offerings' (each with 'institution' and 'faculty') to each major row.
      */
@@ -44,7 +44,7 @@ final class MajorRepository
         $offeringsByMajor = self::offeringsFor($majorIds);
 
         foreach ($majors as &$major) {
-            foreach (['careers', 'interests', 'skills'] as $column) {
+            foreach (['careers', 'interests', 'desires', 'skills'] as $column) {
                 $major[$column] = json_list($major[$column]);
             }
             $major['field_of_study'] = pick($fields, $major['field_of_study_id']);

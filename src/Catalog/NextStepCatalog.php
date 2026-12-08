@@ -41,7 +41,7 @@ final class NextStepCatalog
 
     /**
      * NextStep's cities (config/nextstep.php) in their original order, then any
-     * other city a university or campus is in (e.g. from the Excel import).
+     * other city a university, campus or village is in (e.g. from the Excel import).
      */
     public static function cities(): array
     {
@@ -49,10 +49,53 @@ final class NextStepCatalog
             'SELECT DISTINCT `c`.`name` FROM `cities` `c`
              WHERE `c`.`id` IN (SELECT `city_id` FROM `institutions` WHERE `city_id` IS NOT NULL)
                 OR `c`.`id` IN (SELECT `city_id` FROM `campuses`)
+                OR `c`.`id` IN (SELECT `city_id` FROM `villages`)
              ORDER BY `c`.`name`'
         ), 'name');
 
         return array_values(array_unique([...config('nextstep.cities'), ...$extra]));
+    }
+
+    /**
+     * [{name, city, price}] for every village, where price is the one-way fare
+     * to its city: the admin's custom price, or its distance level's price.
+     */
+    public static function villages(): array
+    {
+        $rows = DB::select(
+            'SELECT `v`.`name`, `v`.`distance`, `v`.`custom_price`, `c`.`name` AS `city`
+             FROM `villages` `v` JOIN `cities` `c` ON `c`.`id` = `v`.`city_id`
+             ORDER BY `v`.`name`'
+        );
+
+        return array_map(fn (array $v) => ['name' => $v['name'], 'city' => $v['city'], 'price' => self::villagePrice($v)], $rows);
+    }
+
+    /** @param array $village a `villages` row */
+    public static function villagePrice(array $village): float
+    {
+        return to_float($village['custom_price']) ?? (float) config('nextstep.transport.village_prices')[$village['distance']];
+    }
+
+    /**
+     * One-way fares between cities as {"cityA|cityB": price}. A pair appears
+     * once; the fare is the same in both directions.
+     */
+    public static function cityRoutes(): array
+    {
+        $rows = DB::select(
+            'SELECT `a`.`name` AS `a`, `b`.`name` AS `b`, `r`.`price`
+             FROM `city_routes` `r`
+             JOIN `cities` `a` ON `a`.`id` = `r`.`city_a_id`
+             JOIN `cities` `b` ON `b`.`id` = `r`.`city_b_id`'
+        );
+
+        $routes = [];
+        foreach ($rows as $row) {
+            $routes[$row['a'] . '|' . $row['b']] = (float) $row['price'];
+        }
+
+        return $routes;
     }
 
     public static function universities(): array
@@ -102,7 +145,7 @@ final class NextStepCatalog
             'minGpa' => to_float($major['min_gpa_to_apply']) ?? 0,
             'cost' => $major['cost_level'] ?? self::DEFAULT_COST,
             'streams' => $streams ?: $allStreams,
-            'interests' => $major['interests'],
+            'desires' => $major['desires'],
             'skills' => $major['skills'],
             'universities' => array_column($major['offerings'], 'institution_id'),
             'careers' => $major['careers'],

@@ -99,6 +99,7 @@ final class MajorImporter
             // imported majors show and score properly in the guidance test.
             'icon' => $defaults['icon'] ?? null,
             'interests' => $defaults ? json_encode($defaults['interests']) : null,
+            'desires' => $defaults ? json_encode($defaults['desires']) : null,
             'skills' => $defaults ? json_encode($defaults['skills']) : null,
             'cost_level' => $this->costLevel($price),
             'summary' => $this->summary($row),

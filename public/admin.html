@@ -36,10 +36,11 @@
       <section class="page-hero">
         <span class="kicker">الإدارة</span>
         <h1>لوحة الإدارة</h1>
-        <p class="muted">إدارة التخصصات والجامعات والمنح وحسابات الطلاب. التغييرات تظهر للطلاب مباشرة.</p>
+        <p class="muted">إدارة التخصصات والجامعات والمواصلات والمنح وحسابات الطلاب. التغييرات تظهر للطلاب مباشرة.</p>
         <div class="filters admin-tabs" id="adminTabs">
           <button type="button" class="active" data-tab="majors">التخصصات</button>
           <button type="button" data-tab="colleges">الجامعات والكليات</button>
+          <button type="button" data-tab="transport">المواصلات</button>
           <button type="button" data-tab="scholarships">المنح</button>
           <button type="button" data-tab="students">الطلاب</button>
         </div>
@@ -95,8 +96,9 @@
             <p class="hint">إذا لم تختر أي فرع، يُعتبر التخصص مفتوحًا لكل الفروع.</p>
           </div>
           <div class="field">
-            <label>الاهتمامات المرتبطة</label>
-            <div class="choices compact" id="majorInterests"></div>
+            <label>أنواع الميول المرتبطة</label>
+            <div class="choices compact" id="majorDesires"></div>
+            <p class="hint">ما يحب الطالب أن يعمل فيه؛ تُقارن بنتيجة اختبار الميول والهوايات.</p>
           </div>
           <div class="field">
             <label>المهارات المرتبطة</label>
@@ -230,6 +232,76 @@
         </table>
       </div>
       <div class="admin-pager" id="campusPager"></div>
+    </section>
+
+    <section class="section admin-section" id="tab-transport" style="display: none">
+      <div class="wizard-card" id="villageCard">
+        <h2>إضافة / تعديل قرية</h2>
+        <p class="muted">أجرة القرية إلى مدينتها (ذهاب فقط، بالشيكل): قريبة 5، متوسطة 7، بعيدة 10. يمكن تحديد سعر خاص لقرية معيّنة بدل مستوى المسافة.</p>
+        <div class="admin-error" id="villageError"></div>
+        <input type="hidden" id="villageId" />
+        <div class="admin-grid">
+          <div class="field">
+            <label>المدينة</label>
+            <select id="villageCity"></select>
+          </div>
+          <div class="field">
+            <label>اسم القرية</label>
+            <input type="text" id="villageName" />
+          </div>
+          <div class="field">
+            <label>المسافة عن المدينة</label>
+            <select id="villageDistance"><option value="close">قريبة</option><option value="medium">متوسطة</option><option value="far">بعيدة</option></select>
+          </div>
+          <div class="field">
+            <label>سعر خاص (اختياري)</label>
+            <input type="number" id="villagePrice" min="0" step="0.5" />
+            <p class="hint">اتركه فارغًا لاستخدام سعر مستوى المسافة.</p>
+          </div>
+        </div>
+        <div class="admin-actions">
+          <button type="button" class="btn btn-primary" data-save>حفظ القرية</button>
+          <button type="button" class="btn btn-ghost" data-reset>مسح النموذج</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead><tr><th>القرية</th><th>المدينة</th><th>المسافة</th><th>الأجرة إلى المدينة</th><th></th></tr></thead>
+          <tbody id="villageRows"></tbody>
+        </table>
+      </div>
+      <div class="admin-pager" id="villagePager"></div>
+      <div class="wizard-card" id="routeCard">
+        <h2>إضافة / تعديل سعر بين مدينتين</h2>
+        <p class="muted">السعر للذهاب فقط بالشيكل، وهو نفسه في الاتجاهين، لذلك يُسجَّل كل زوج من المدن مرة واحدة.</p>
+        <div class="admin-error" id="routeError"></div>
+        <input type="hidden" id="routeId" />
+        <div class="admin-grid">
+          <div class="field">
+            <label>المدينة الأولى</label>
+            <select id="routeCityA"></select>
+          </div>
+          <div class="field">
+            <label>المدينة الثانية</label>
+            <select id="routeCityB"></select>
+          </div>
+          <div class="field">
+            <label>السعر</label>
+            <input type="number" id="routePrice" min="0" step="0.5" />
+          </div>
+        </div>
+        <div class="admin-actions">
+          <button type="button" class="btn btn-primary" data-save>حفظ السعر</button>
+          <button type="button" class="btn btn-ghost" data-reset>مسح النموذج</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead><tr><th>المدينة الأولى</th><th>المدينة الثانية</th><th>السعر</th><th></th></tr></thead>
+          <tbody id="routeRows"></tbody>
+        </table>
+      </div>
+      <div class="admin-pager" id="routePager"></div>
     </section>
 
     <section class="section admin-section" id="tab-scholarships" style="display: none">

@@ -1,9 +1,9 @@
 /*
- * لوحة الإدارة. كل قسم (تخصصات، جامعات، كليات، فروع، منح، طلاب) معرّف بإعدادات
+ * لوحة الإدارة. كل قسم (تخصصات، جامعات، كليات، فروع، قرى، أسعار مواصلات، منح، طلاب) معرّف بإعدادات
  * بسيطة: الرابط في الـ API، حقول النموذج، وأعمدة الجدول. الدالة section() تتولى
  * التحميل والتعديل والحفظ والحذف لكل الأقسام بنفس الطريقة.
  *
- * يعتمد على api.js (Api, esc, requireAdmin) وعلى data.js (INTERESTS, SKILLS, COST_LABELS).
+ * يعتمد على api.js (Api, esc, requireAdmin) وعلى data.js (DESIRES, SKILLS, COST_LABELS).
  */
 (function () {
   "use strict";
@@ -14,6 +14,7 @@
   const lookups = { fields: [], degrees: [], branches: [], cities: [], institutions: [], scholarships: [] };
 
   const AREA_LABELS = { westbank: "الضفة الغربية", gaza: "غزة" };
+  const DISTANCE_LABELS = { close: "قريبة", medium: "متوسطة", far: "بعيدة" };
 
   const $ = (id) => document.getElementById(id);
 
@@ -216,7 +217,7 @@
       { id: "majorSummary", prop: "summary", type: "text" },
       { id: "majorCareers", prop: "careers", type: "list" },
       { id: "majorStreams", prop: "tawjihi_branch_ids", type: "ids" },
-      { id: "majorInterests", prop: "interests", type: "codes" },
+      { id: "majorDesires", prop: "desires", type: "codes" },
       { id: "majorSkills", prop: "skills", type: "codes" },
       { id: "majorUniversities", prop: "institution_ids", type: "ids", get: (m) => (m ? m.offerings.map((o) => o.institution_id) : []) },
     ],
@@ -264,6 +265,35 @@
       { id: "campusName", prop: "name", type: "text" },
     ],
     cells: (c) => [esc(c.institution ? c.institution.name : ""), esc(c.city ? c.city.name : ""), esc(c.name || "")],
+  });
+
+  // المواصلات: القرى (أجرتها إلى مدينتها) وأسعار المسارات بين المدن.
+  const villages = section({
+    endpoint: "/admin/villages", card: "villageCard", idInput: "villageId", error: "villageError", rows: "villageRows", pager: "villagePager",
+    deleteConfirm: "حذف هذه القرية؟",
+    fields: [
+      { id: "villageCity", prop: "city_id", type: "select" },
+      { id: "villageName", prop: "name", type: "text" },
+      { id: "villageDistance", prop: "distance", type: "plain", get: (v) => (v ? v.distance : "close") },
+      { id: "villagePrice", prop: "custom_price", type: "number" },
+    ],
+    cells: (v) => [
+      esc(v.name),
+      esc(v.city ? v.city.name : ""),
+      esc(DISTANCE_LABELS[v.distance] || ""),
+      esc(v.price + " شيكل" + (v.custom_price !== null ? " (سعر خاص)" : "")),
+    ],
+  });
+
+  const cityRoutes = section({
+    endpoint: "/admin/city-routes", card: "routeCard", idInput: "routeId", error: "routeError", rows: "routeRows", pager: "routePager",
+    deleteConfirm: "حذف هذا السعر؟ لن تُحسب المواصلات بين هاتين المدينتين بعد ذلك.",
+    fields: [
+      { id: "routeCityA", prop: "city_a_id", type: "select" },
+      { id: "routeCityB", prop: "city_b_id", type: "select" },
+      { id: "routePrice", prop: "price", type: "number" },
+    ],
+    cells: (r) => [esc(r.city_a ? r.city_a.name : ""), esc(r.city_b ? r.city_b.name : ""), esc(r.price + " شيكل")],
   });
 
   const scholarships = section({
@@ -329,7 +359,7 @@
     $("majorDegree").innerHTML = options(degrees, name, "—");
     $("majorCost").innerHTML = options(Object.keys(COST_LABELS).map((k) => ({ id: k, label: COST_LABELS[k] })), (c) => c.label, "—");
     $("majorStreams").innerHTML = choices(branches, name);
-    $("majorInterests").innerHTML = choices(INTERESTS, (i) => i.label);
+    $("majorDesires").innerHTML = choices(DESIRES, (d) => d.label);
     $("majorSkills").innerHTML = choices(SKILLS, (s) => s.label);
     $("majorUniversities").innerHTML = choices(lookups.institutions, name);
 
@@ -337,6 +367,9 @@
     $("facultyInstitution").innerHTML = options(lookups.institutions, name);
     $("campusInstitution").innerHTML = options(lookups.institutions, name);
     $("campusCity").innerHTML = options(cities, cityLabel);
+    $("villageCity").innerHTML = options(cities, cityLabel);
+    $("routeCityA").innerHTML = options(cities, cityLabel);
+    $("routeCityB").innerHTML = options(cities, cityLabel);
     $("studentScholarships").innerHTML = choices(lookups.scholarships, (s) =>
       s.name + (s.discount_percentage !== null ? " (" + s.discount_percentage + "%)" : ""));
   }
@@ -353,6 +386,6 @@
   });
 
   refreshLookups()
-    .then(() => Promise.all([majors, institutions, faculties, campuses, scholarships, students].map((s) => s.load(1))))
+    .then(() => Promise.all([majors, institutions, faculties, campuses, villages, cityRoutes, scholarships, students].map((s) => s.load(1))))
     .catch((e) => toast("تعذّر تحميل البيانات: " + e.message, true));
 })();

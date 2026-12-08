@@ -6,7 +6,8 @@
  *   2. creates any missing tables from database/schema.sql,
  *   3. upgrades a database from an earlier version (src/Setup/Migrator.php),
  *   4. loads NextStep's universities and majors if they aren't there yet,
- *   5. creates the admin account if there isn't one with that email yet.
+ *   5. loads the mock villages and city-to-city fares while those tables are empty,
+ *   6. creates the admin account if there isn't one with that email yet.
  *
  *   php bin/setup.php
  *
@@ -21,6 +22,7 @@ use App\Core\Auth;
 use App\Core\DB;
 use App\Setup\Migrator;
 use App\Setup\NextStepSeeder;
+use App\Setup\TransportSeeder;
 
 const ADMIN_EMAIL = 'admin@student-choice.test';
 const ADMIN_PASSWORD = 'password';
@@ -49,6 +51,9 @@ echo "Schema is up to date.\n";
 
 (new NextStepSeeder())->run($log);
 echo "NextStep catalog is loaded.\n";
+
+(new TransportSeeder())->run($log);
+echo "Transport data is loaded.\n";
 
 if (DB::value('SELECT COUNT(*) FROM `users` WHERE `email` = ?', [ADMIN_EMAIL]) > 0) {
     echo 'Admin account ' . ADMIN_EMAIL . " already exists (left unchanged).\n";

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="اختبار قصير عن ميولك وهواياتك: ما الذي تحبه وتتمنى أن تعمل فيه، ليساعدك على اختيار التخصص الجامعي."
+    />
+    <title>اختبار الميول والهوايات | Next Step</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/tests.css" />
+  </head>
+  <body>
+    <div class="bg-pattern"></div>
+    <header class="site-header">
+      <div class="nav-wrap">
+        <a class="logo" href="index.html">
+          <span class="logo-mark">NS</span>
+          Next Step
+        </a>
+        <button class="menu-toggle" type="button" data-menu>القائمة</button>
+        <nav class="nav-links" data-nav>
+          <a href="index.html">الرئيسية</a>
+          <a class="active" href="assess.html">اختبار التوجيه</a>
+          <a href="majors.html">التخصصات</a>
+          <a href="universities.html">الجامعات</a>
+          <a href="about.html">عن المشروع</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="page">
+      <!-- 1) المقدمة -->
+      <section id="intro-screen" class="page-hero test-intro">
+        <span class="kicker">اختياري · يكمّل اختبار التوجيه</span>
+        <h1>اختبار الميول والهوايات</h1>
+        <p class="muted">
+          هذا الاختبار عن ما تحبه وتتمنى أن تعمل فيه، لا عن ما تتقنه. قيّم 20 عبارة قصيرة،
+          ثم اختر الهوايات التي تستمتع بها، لنعرف أي المجالات أقرب إلى رغبتك.
+        </p>
+        <div class="chip-row">
+          <span class="chip">20 عبارة</span>
+          <span class="chip">قائمة هوايات</span>
+          <span class="chip">حوالي 3 دقائق</span>
+        </div>
+        <div class="test-actions">
+          <button type="button" id="start-btn" class="btn btn-primary">ابدأ الاختبار</button>
+          <a class="btn btn-ghost" id="back-link" href="index.html">العودة</a>
+        </div>
+        <p class="muted">لا توجد إجابة صحيحة أو خاطئة. أجب بما تشعر به فعلًا، لا بما يُتوقع منك.</p>
+      </section>
+
+      <!-- 2) العبارات ثم الهوايات -->
+      <section id="quiz-screen" class="wizard hidden" aria-labelledby="quiz-title">
+        <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+        <p class="muted" id="step-label"></p>
+
+        <div class="wizard-card">
+          <h2 id="quiz-title"></h2>
+          <p class="muted" id="quiz-hint"></p>
+
+          <div class="rate-list" id="rate-list"></div>
+          <div class="choices hidden" id="hobby-list"></div>
+
+          <p class="test-alert" id="quiz-alert" role="alert" aria-live="polite"></p>
+          <div class="wizard-nav">
+            <button type="button" id="back-btn" class="btn btn-ghost">السابق</button>
+            <button type="button" id="next-btn" class="btn btn-primary">التالي</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3) النتيجة -->
+      <section id="result-screen" class="wizard hidden" aria-labelledby="result-title">
+        <div class="wizard-card">
+          <span class="test-done">اكتمل الاختبار ✓</span>
+          <h2 id="result-title">ميولك الأقوى</h2>
+          <p class="muted" id="result-lead"></p>
+          <div id="result-bars"></div>
+          <p class="muted" id="result-saved"></p>
+          <p class="muted">
+            تُستخدم هذه النتيجة في اختبار التوجيه لترجيح التخصصات الأقرب إلى رغبتك.
+            النتيجة استرشادية، وميولك قد تتغير مع الوقت.
+          </p>
+          <div class="test-actions" id="result-actions"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <div>© 2027 Next Step</div>
+        <div>الاختبار استرشادي وليس تشخيصًا نفسيًا</div>
+      </div>
+    </footer>
+
+    <script src="js/api.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/desires-test.js"></script>
+  </body>
+</html>

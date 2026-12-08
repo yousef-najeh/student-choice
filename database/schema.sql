@@ -142,8 +142,9 @@ CREATE TABLE IF NOT EXISTS `faculties` (
 
 -- A major as a subject (e.g. Medicine), what NextStep shows as a major card.
 -- Where it's taught, and the per-university details, live in major_offerings.
--- `careers`, `interests` and `skills` are JSON arrays; interests/skills hold the
--- codes from config/nextstep.php. `slug` is NextStep's id for seeded majors.
+-- `careers`, `desires` and `skills` are JSON arrays; desires/skills hold the
+-- codes from config/nextstep.php. `interests` is the older list `desires`
+-- replaced, kept but no longer read. `slug` is NextStep's id for seeded majors.
 CREATE TABLE IF NOT EXISTS `majors` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `slug` varchar(64) DEFAULT NULL,
@@ -157,6 +158,7 @@ CREATE TABLE IF NOT EXISTS `majors` (
   `cost_level` enum('low','medium','high') DEFAULT NULL,
   `careers` text,
   `interests` text,
+  `desires` text,
   `skills` text,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
@@ -216,10 +218,14 @@ CREATE TABLE IF NOT EXISTS `scholarships` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- One row per student (admin accounts have none). Scholarships are attached
--- through it. Assessment answers are stored per attempt in `assessments`.
+-- through it. `desires_result` ({desire code: percent}) and `skills_result`
+-- ({top: [skill codes], percents: {skill code: percent}}) are the student's latest optional test results, reused
+-- by the guidance test. Assessment answers are stored per attempt in `assessments`.
 CREATE TABLE IF NOT EXISTS `student_profiles` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `user_id` bigint unsigned NOT NULL,
+  `desires_result` text,
+  `skills_result` text,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -269,4 +275,36 @@ CREATE TABLE IF NOT EXISTS `assessments` (
   PRIMARY KEY (`id`),
   KEY `assessments_user_id_foreign` (`user_id`),
   CONSTRAINT `assessments_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- A village around a city, for the transport estimate. The fare from the
+-- village to its city is `custom_price` when set, otherwise the price of its
+-- `distance` level (config/nextstep.php, transport.village_prices).
+CREATE TABLE IF NOT EXISTS `villages` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `city_id` bigint unsigned NOT NULL,
+  `name` varchar(255) NOT NULL,
+  `distance` enum('close','medium','far') NOT NULL,
+  `custom_price` decimal(6,2) DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `villages_city_id_name_unique` (`city_id`,`name`),
+  CONSTRAINT `villages_city_id_foreign` FOREIGN KEY (`city_id`) REFERENCES `cities` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- One-way fare between two cities, the same in both directions. A pair is
+-- stored once, with the smaller city id in `city_a_id`.
+CREATE TABLE IF NOT EXISTS `city_routes` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `city_a_id` bigint unsigned NOT NULL,
+  `city_b_id` bigint unsigned NOT NULL,
+  `price` decimal(6,2) NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `city_routes_pair_unique` (`city_a_id`,`city_b_id`),
+  KEY `city_routes_city_b_id_foreign` (`city_b_id`),
+  CONSTRAINT `city_routes_city_a_id_foreign` FOREIGN KEY (`city_a_id`) REFERENCES `cities` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `city_routes_city_b_id_foreign` FOREIGN KEY (`city_b_id`) REFERENCES `cities` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

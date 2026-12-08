@@ -30,7 +30,8 @@ There are no migration files. `bin/setup.php` does everything, and is safe to ru
    - each stream becomes a `tawjihi_branches` row with its `code` ("scientific"). A branch the Excel import created under the same label, with or without the article ("علمي" / "العلمي"), is merged into the coded one (its major links are moved over);
    - the cities in `config/nextstep.php` are created (West Bank region) if missing;
    - a university or major is recognised by its `slug`, or the first time by an identical name (e.g. one the Excel import already created). An existing university only gets its empty columns filled in. A major that already has a slug is left completely alone (the admin owns it now); one matched by name gets its empty columns filled in and NextStep's offerings and branches added.
-5. Creates the admin account (`admin@student-choice.test` / `password`) if there's no user with that email yet. There's no public admin sign-up; this is the only way to get the first admin.
+5. Runs `App\Setup\TransportSeeder`, which loads the **mock** villages and city-to-city fares from `database/transport-seed.json` (§9). Each of the two tables is only filled while it's empty, so a later run never brings back a row the admin deleted.
+6. Creates the admin account (`admin@student-choice.test` / `password`) if there's no user with that email yet. There's no public admin sign-up; this is the only way to get the first admin.
 
 ---
 
@@ -83,11 +84,15 @@ GET /js/data.js → CatalogController::dataJs
   → views/data.js.php, filled with:
       CITIES        config('nextstep.cities')          where a student can live (fixed list)
       STREAMS       NextStepCatalog::streams()         [{id, label}] per tawjihi branch; id = code, or the row id as a string for branches without one
-      INTERESTS     config('nextstep.interests')       [{id, label}] (fixed list)
+      DESIRES       config('nextstep.desires')         [{id, label}] the 10 desire types (fixed list, §10)
       SKILLS        config('nextstep.skills')          [{id, label}] (fixed list)
       UNIVERSITIES  NextStepCatalog::universities()    [{id, name, city, region, founded, type, website, summary, strengths}]
-      MAJORS        NextStepCatalog::majors()          [{id, name, category, icon, duration, minGpa, cost, streams, interests, skills, universities, careers, summary}]
-  + NextStep's own constants and helpers, unchanged: COST_LABELS, getUniversity(), getStreamLabel(), TRANSPORT_COSTS, getTransportCost()
+      MAJORS        NextStepCatalog::majors()          [{id, name, category, icon, duration, minGpa, cost, streams, desires, skills, universities, careers, summary}]
+      VILLAGES      NextStepCatalog::villages()        [{name, city, price}] price = one-way fare to the village's city
+      CITY_ROUTES   NextStepCatalog::cityRoutes()      {"cityA|cityB": price} one entry per pair
+      IN_CITY_FARE  config('nextstep.transport.in_city_fare')
+  + NextStep's own constants and helpers, unchanged: COST_LABELS, getUniversity(), getStreamLabel()
+  + getVillages(city) and getTransportCost(homeCity, villageName, universityCity), see §9
   headers: Content-Type: application/javascript; Cache-Control: no-cache
 ```
 
@@ -102,7 +107,7 @@ Values are written with `json_encode` (`JSON_HEX_TAG`, so a `</script>` in an ad
 Matching runs **in the browser**. There's no matching endpoint; the server only stores what the browser computed.
 
 ### The test (`assess.html`, `public/js/assess.js`)
-A 5-step wizard: name, city (from `CITIES`), tawjihi stream (from `STREAMS`) and "can move" → GPA slider → interests → skills → finance level (`low`/`medium`/`high`). Answers are kept in `sessionStorage` (`nextStepAssessment`) so the student can jump to the optional skills test (`skills-test.html`) and come back (`assess.html?from=skills-test`) with their skills pre-selected. On the last step, `finish()` builds the profile and calls `matchMajors(profile)`.
+A 5-step wizard: name, city (from `CITIES`), an optional village of that city (from `VILLAGES`; empty = lives in the city itself), tawjihi stream (from `STREAMS`) and "can move" → GPA slider → the optional desires and hobbies test (§10) → skills → finance level (`low`/`medium`/`high`). Answers are kept in `sessionStorage` (`nextStepAssessment`) so the student can jump to the optional skills test (`skills-test.html`) and come back (`assess.html?from=skills-test`) with their skills pre-selected. On the last step, `finish()` builds the profile and calls `matchMajors(profile)`.
 
 ### Scoring (`scoreMajor` / `matchMajors` in `public/js/app.js`)
 NextStep's own weighted score, run against every entry of `MAJORS`:
@@ -113,7 +118,10 @@ gpaFit       = 1     if gpa ≥ minGpa
                0.15  if gpa ≥ minGpa − 15
                0     otherwise
 streamFit    = 1 if major.streams includes the student's stream, else 0.2
-interestFit  = share of the major's interests the student picked   (overlap(major.interests, profile.interests))
+desiresFit   = average of the student's percentages for the major's desire types,
+               divided by the student's own highest percentage (so their top type = 1);
+               0 for a major with no desire types;
+               left out entirely if the student skipped the desires test (§10)
 skillFit     = share of the major's skills the student picked
 financeFit   = finance "low":    cost low 1, medium 0.55, high 0.15
                finance "medium": cost high 0.55, otherwise 1
@@ -122,20 +130,24 @@ locationFit  = 1 if any of the major's universities is in the student's city
                0.7 if not, but the student can move
                0.25 otherwise
 
-score = round((gpaFit·0.35 + interestFit·0.25 + skillFit·0.2 + financeFit·0.1 + locationFit·0.1) × streamFit × 100)
+weights (SCORE_WEIGHTS): gpa 0.35, desires 0.27, skills 0.18, finance 0.10, location 0.10
+
+score = round(weighted average of the parts × streamFit × 100)
 ```
 
-`buildReasons()` adds short Arabic explanations (GPA, stream, interests, skills, location). `matchMajors` sorts by score and keeps the **top 6**, which `assess.js` renders as result cards with their universities.
+Desires and skills together are 45% of the score, split 60/40 in favour of desires. When the desires test was skipped its part is dropped and the other weights are divided by 0.73, which makes them GPA 48%, skills 25%, finance 14%, location 14%.
 
-This is a weighted score, not a filter: a major that doesn't fit the stream is multiplied by 0.2 rather than hidden, so there's always a ranked list. Majors the Excel import added have no interests or skills until an admin fills them in, so they score lower.
+`buildReasons()` adds short Arabic explanations (GPA, stream, desires, skills, location). `matchMajors` sorts by score and keeps the **top 6**, which `assess.js` renders as result cards with their universities. Each university also shows the daily round-trip transport cost from the student's village or city (§9), when there's a fare for it.
+
+This is a weighted score, not a filter: a major that doesn't fit the stream is multiplied by 0.2 rather than hidden, so there's always a ranked list. Majors the Excel import adds get their desire types and skills from their field of study (`config/nextstep.php`, `import_fields`); a field that isn't listed there leaves them empty until an admin fills them in.
 
 ### Saving (`POST /api/assessments`)
 After the results are shown, `setupSaveResult()` reveals the "احفظ النتيجة" button with this payload:
 
 ```json
 {
-  "answers": { "name": "...", "city": "نابلس", "stream": "scientific", "canMove": true, "gpa": "92",
-               "interests": ["medicine"], "skills": ["analysis"], "finance": "medium" },
+  "answers": { "name": "...", "city": "نابلس", "village": "حوارة", "stream": "scientific", "canMove": true, "gpa": "92",
+               "desires": { "care": 83, "discover": 50 }, "skills": ["analysis"], "finance": "medium" },
   "results": [ { "major_id": 1, "score": 88, "reasons": ["..."] } ]
 }
 ```
@@ -147,7 +159,7 @@ After the results are shown, `setupSaveResult()` reveals the "احفظ النت�
 
 `AssessmentController::store` (`src/Controllers/AssessmentController.php`) doesn't recompute anything — the score is guidance only — but it does clean the input:
 - `answers` and `results` are required arrays; at most 30 results.
-- `answers` keeps only the known keys: text trimmed and capped at 500 characters, `canMove` as a boolean, `gpa` a number clamped to 0–100 (or `null`), `interests`/`skills` lists of strings, `finance` one of `low`/`medium`/`high` (default `medium`).
+- `answers` keeps only the known keys (`village` included): text trimmed and capped at 500 characters, `canMove` as a boolean, `gpa` a number clamped to 0–100 (or `null`), `desires` the test's `{type: percent}` (known types only, 0–100) or `null` when skipped, `skills` a list of strings, `finance` one of `low`/`medium`/`high` (default `medium`).
 - every result must name an existing major (`422` on `results.N` otherwise). The major's current `name`, `icon` and `category` are copied into the result, `score` is clamped to an integer 0–100, and at most 10 `reasons` are kept. So a saved result still reads right if the major is renamed or deleted later.
 
 ### Reading and deleting (`my-results.html`, `public/js/my-results.js`)
@@ -187,7 +199,7 @@ Then, **for every row** (each row in its own DB transaction):
 7. **Branches add up**: the row's branches are added to the major (`INSERT IGNORE`), never replaced, so a major listed at several universities accepts the union of their branches. NextStep's own (seeded, `slug` set) majors keep their branches untouched.
 8. **The offering**: the `(major, institution)` row in `major_offerings` is updated or inserted with this row's faculty, `credit_hour_price`, `credit_hours`, `admission_average` and `admission_link`.
 
-Re-running the import is safe: it refreshes offerings instead of duplicating anything. Majors it adds have no icon, summary, interests or skills until an admin fills them in.
+Re-running the import is safe: it refreshes offerings instead of duplicating anything. Majors it adds get an icon, desire types, skills, cost level and a one-line summary derived from the row (study field, price, degree, faculty, credit hours); an admin can change any of them.
 
 ---
 
@@ -210,15 +222,17 @@ Auth is enforced client-side, because the API token lives in `localStorage`, not
 - **`public/js/api.js`**, loaded first on every page:
   - `Api` wraps `fetch` for `/api/...`: sends `Accept: application/json`, JSON-encodes bodies, attaches `Authorization: Bearer <token>` from `localStorage` (`sc_token`; the user object is in `sc_user`), clears the session on a `401`, and throws on non-2xx with `error.status` / `error.data` so pages can react.
   - `requireLogin()` sends logged-out visitors to `login.html` and remembers the page in `sessionStorage.nextStepAfterLogin`; `requireAdmin()` additionally sends non-admins to `index.html`. `esc()` escapes text for `innerHTML`.
-  - adds "نتائجي" (students) or "لوحة الإدارة" (admins) and login/logout links to the header nav, and fills in the home page's user badge.
+  - adds "ملفي" and "نتائجي" (students) or "لوحة الإدارة" (admins) and login/logout links to the header nav, and fills in the home page's user badge.
 - `catalog.js` was only changed so universities without a founding year or website don't show "null" or a broken link.
 
 ### Admin panel (`admin.html`, `public/js/admin.js`)
-Gated by `requireAdmin()` (the API checks the role again on every call). Four tabs: majors (التخصصات), universities and colleges (الجامعات والكليات: universities, faculties and campuses), scholarships (المنح) and students (الطلاب). Each table is one `section({...})` config — the endpoint, the form fields (with a type: text, number, select, ids/codes multi-choice, comma-separated list, password) and the table columns — and `section()` does list (paginated, with Prev/Next from the response's `meta` or flat paginator fields), edit, save (`POST` for new, `PUT` for existing) and delete for all of them.
+Gated by `requireAdmin()` (the API checks the role again on every call). Five tabs: majors (التخصصات), universities and colleges (الجامعات والكليات: universities, faculties and campuses), transport (المواصلات: villages and city-to-city fares), scholarships (المنح) and students (الطلاب). Each table is one `section({...})` config — the endpoint, the form fields (with a type: text, number, select, ids/codes multi-choice, comma-separated list, password) and the table columns — and `section()` does list (paginated, with Prev/Next from the response's `meta` or flat paginator fields), edit, save (`POST` for new, `PUT` for existing) and delete for all of them.
 
-- **Majors** (`/api/admin/majors`): name, category, degree level, icon, duration, minimum GPA, cost level, summary, careers, accepted branches, interests, skills, and the universities that teach it (`institution_ids`). Interests/skills come from `INTERESTS`/`SKILLS` in data.js. Per-university details (price, credit hours, admission average) aren't editable here; they come from the import.
+- **Majors** (`/api/admin/majors`): name, category, degree level, icon, duration, minimum GPA, cost level, summary, careers, accepted branches, desire types, skills, and the universities that teach it (`institution_ids`). Desire types/skills come from `DESIRES`/`SKILLS` in data.js. Per-university details (price, credit hours, admission average) aren't editable here; they come from the import.
 - **Universities** (`/api/admin/institutions`): name, type, website, area, city, founded, summary, strengths.
 - **Faculties / campuses**: institution + name, institution + city + name.
+- **Villages** (`/api/admin/villages`): city, name, distance level, optional custom price; the table shows the fare actually used.
+- **City fares** (`/api/admin/city-routes`): two cities and the one-way fare between them.
 - **Scholarships**: the catalog (name, discount, description, eligibility notes).
 - **Students**: name, email, password (only sent if typed), scholarships held; ban (with an optional reason via `prompt`) and unban buttons.
 
@@ -228,8 +242,75 @@ The dropdowns and choice lists (fields of study, degree levels, branches, cities
 
 ---
 
+## 9. Transport estimate
+
+How much it costs a student to get from home to a college. It's an estimate shown to the student; it doesn't affect the matching score.
+
+### Data
+- **`villages`**: a village belongs to one city and has a `distance` level (`close` / `medium` / `far`) and an optional `custom_price`. Its fare to its city is the custom price if set, otherwise the level's price from `config/nextstep.php` (`transport.village_prices`: 5 / 7 / 10). `NextStepCatalog::villagePrice()` is the one place that decides it.
+- **`city_routes`**: the fare between two cities, the same in both directions. A pair is stored once, smaller city id first (`Admin\CityRouteController` normalises the order and rejects a pair that already exists either way round).
+- **`transport.in_city_fare`** (config, 5): the ride inside a city to a college in that same city.
+
+All fares are one way, in shekels. The seeded villages and fares are **mock data** (`database/transport-seed.json`); replace them through the admin panel or the villages import below.
+
+### The rule (`getTransportCost` in `views/data.js.php`)
+
+| Student lives | College is in | One-way cost |
+|---|---|---|
+| inside the city | the same city | in-city fare |
+| inside the city | another city | city-to-city fare |
+| a village | the village's own city | village fare + in-city fare |
+| a village | another city | village fare + city-to-city fare |
+
+`getTransportCost(homeCity, villageName, universityCity)` returns `{village, inCity, cityRoute, total}`, or `null` when there's no estimate: no fare recorded between the two cities, a college with no city, or a village that no longer exists. Cities and villages are matched by name, because that's what the assessment answers store.
+
+### Where it shows
+- **Guidance test, step 1**: the village dropdown under the city (`assess.js`), saved with the result as `answers.village`.
+- **Result cards**: each university pill shows the daily round trip (`total × 2`).
+- **Calculator** (`assess.html`, `public/js/transport.js`): home city, village, college (its city is taken from `UNIVERSITIES`) and days per week → one way, daily round trip, weekly, monthly (4 weeks), plus a line breaking the one-way fare into its legs. `assess.js` opens it pre-filled through `openTransportCalculator(profile)`.
+
+### Importing villages (`php bin/import-villages.php file.xlsx`)
+`App\Import\VillageImporter` reads a sheet with a header row and four columns: القرية, المدينة, المسافة (قريبة / متوسطة / بعيدة), السعر (optional custom price). A village is recognised by city + name, so re-running updates it. A row whose city doesn't exist, whose distance isn't one of the three words, or whose price isn't a number is skipped and listed at the end; cities are never created by the import.
+
+---
+
+## 10. Desires and hobbies test, saved test results, profile
+
+Two optional tests feed the guidance test. The **skills test** (`skills-test.html`) is about what the student is good at and pre-ticks step 4. The **desires and hobbies test** (`desires-test.html`, `public/js/desires-test.js`) is about what the student likes and wants to do; it replaced ticking "interests" by hand and weighs more than skills in the score (§4).
+
+### Desire types
+`config/nextstep.php` → `desires`: 10 types (`care`, `teach`, `build`, `digital`, `discover`, `create`, `trade`, `justice`, `words`, `nature`), emitted as `DESIRES` in data.js. Every major has a `desires` JSON list:
+- NextStep's 27 majors: from `database/nextstep-seed.json`;
+- imported majors: from their field of study (`import_fields[...]['desires']`), set by `MajorImporter`;
+- existing databases: `NextStepSeeder::backfillDesires()` fills majors whose `desires` is still `NULL` (seeded ones by slug, the rest by field of study) on `php bin/setup.php`. A list an admin saved, even an empty one, is not `NULL` and is never replaced.
+
+The older `majors.interests` column and `config('nextstep.interests')` are still there but nothing in the pages or the scoring reads them.
+
+### The test
+Two parts, all content in `desires-test.js`:
+1. **20 statements**, two per type, each rated لا أبدًا / قليلًا / نعم / جدًا (0–3). Shown five per screen, ordered so a type's two statements never share a screen; every statement on a screen must be rated to continue.
+2. **A hobbies checklist** of 26 hobbies, each linked to one or two types so that every type has exactly three. A ticked hobby is worth 2 points to each of its types. It may be left empty.
+
+Each type's maximum is therefore 2×3 + 3×2 = 12 points, and its result is `round(points / 12 × 100)`. The result is `{type: percent}` for all 10 types.
+
+### Where the result lives
+- `sessionStorage.nextStepDesireResults` for the browser session (`getDesireResults` / `setDesireResults` in `app.js`); cleared on logout.
+- `student_profiles.desires_result` for a logged-in student, saved through `PUT /api/user/test-results`. The skills test saves its full result there too, as `skills_result`: `{top: [the three strongest skill codes], percents: {skill code: percent}}`, and keeps it in `sessionStorage.nextStepSkillTestResult`.
+- `syncTestResultsWithAccount()` (`app.js`), called by the guidance test and the profile page: for each of the two tests, a session result that differs from the account's (the test was taken before logging in) is saved to the account; otherwise the account's result is loaded into the session.
+- every saved guidance result keeps the desires it was scored with, in `answers.desires` (`null` if skipped).
+
+### In the guidance test (`assess.js`)
+Step 3 is an invitation to the test. With a result (from this session or the account) it shows "completed", the top three types and a retake link; Next skips it either way. Opening the test saves the wizard's answers first and the test returns to `assess.html?from=desires-test`, which reopens step 3. A logged-in student's saved skills are pre-ticked in step 4 when none are ticked yet.
+
+### Profile (`profile.html`, `public/js/profile.js`)
+Students only (admins are sent to the admin panel): name, email, scholarships, the desires result and the skills result as bars (top three highlighted), each with a take / retake link (`?from=profile`, so the test returns here). "نتائجي" shows the top three desire types in a card above the saved results.
+
+---
+
 ## Known limitations / next steps
 
+- **The desires test is a first draft**: the statements, the hobbies and each major's desire types were written for this project, not taken from a validated instrument, and they live in code (`desires-test.js`, the seed file, `config/nextstep.php`) rather than in the admin panel. Only a major's desire types are editable by the admin.
+- **Transport data is mock**: the seeded village levels and city-to-city fares are placeholders, and there are no fares to or from Gaza, so Gaza universities show no estimate.
 - **Matching runs in the browser on the whole catalog**: `/js/data.js` contains every major and university and is regenerated on every page load (`Cache-Control: no-cache`). Fine at NextStep's size (dozens to low hundreds of majors); a much larger catalog would want caching or server-side filtering.
 - **Saved scores aren't verified**: the server checks that each saved result names a real major and clamps the score, but stores whatever score and reasons the browser sent. They're only shown back to the same student, so this is acceptable for guidance, not for anything official.
 - **Scholarship/branch text parsing is best-effort**: the importer's regex-based splitting of free-text Arabic cells (§6) won't perfectly parse every phrasing. A handful of tawjihi-branch and scholarship rows may need manual cleanup through the admin endpoints after import.

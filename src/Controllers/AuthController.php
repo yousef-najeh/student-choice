@@ -79,4 +79,45 @@ final class AuthController
     {
         return ['data' => UserResource::make(UserRepository::findOrFail($request->user['id']))];
     }
+
+    /**
+     * Save the student's result of the desires test and/or the skills test to
+     * their profile, so the guidance test can reuse it later. Only the keys
+     * that are sent are changed; sending null clears that result.
+     *
+     * Body: {desires?: {code: percent} | null,
+     *        skills?: {top: [skill code, ...], percents: {code: percent}} | [skill code, ...] | null}
+     */
+    public function saveTestResults(Request $request): array
+    {
+        $user = $request->user;
+        if ($user['role'] !== 'student') {
+            throw new HttpException(403, 'Only students have test results.');
+        }
+
+        $changes = [];
+        if ($request->has('desires')) {
+            $desires = desire_percents($request->input('desires'));
+            $changes['desires_result'] = $desires === null ? null : json_encode($desires);
+        }
+        if ($request->has('skills')) {
+            // Either the full result {top: [codes], percents: {code: percent}},
+            // or just the list of top codes.
+            $skills = $request->input('skills');
+            $known = array_column(config('nextstep.skills'), 'id');
+            $top = is_array($skills) ? ($skills['top'] ?? (array_is_list($skills) ? $skills : [])) : [];
+            $top = is_array($top) ? array_values(array_unique(array_intersect(array_filter($top, 'is_string'), $known))) : [];
+            $percents = is_array($skills) ? code_percents($skills['percents'] ?? null, $known) : null;
+
+            $changes['skills_result'] = $top || $percents ? json_encode(['top' => $top, 'percents' => $percents]) : null;
+        }
+
+        if ($changes) {
+            // Students created before profiles existed may not have a row yet.
+            $profileId = DB::firstOrCreate('student_profiles', ['user_id' => $user['id']]);
+            DB::update('student_profiles', $profileId, $changes);
+        }
+
+        return ['data' => UserResource::make(UserRepository::findOrFail($user['id']))];
+    }
 }

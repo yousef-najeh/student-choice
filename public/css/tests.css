@@ -1,0 +1,191 @@
+/*
+ * اختبار الميول والهوايات، وعرض نتيجته في صفحات الاختبار وملفي ونتائجي.
+ * يعتمد على متغيرات الألوان في style.css.
+ */
+
+/* ---------- أشرطة نتيجة الميول ---------- */
+.desire-bars {
+  display: grid;
+  gap: 12px;
+}
+
+.desire-row-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+
+.desire-row-head strong {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.desire-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  overflow: hidden;
+}
+
+.desire-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--blue);
+}
+
+.desire-row-top .desire-row-head {
+  font-weight: 700;
+}
+
+.desire-row-top .desire-row-head strong {
+  color: var(--orange-dark);
+}
+
+.desire-row-top .desire-fill {
+  background: var(--orange);
+}
+
+/* ---------- عبارات الميول (تقييم من 4 درجات) ---------- */
+.rate-list {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.rate-item {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--white);
+}
+
+.rate-item.missing {
+  border-color: var(--orange);
+}
+
+.rate-text {
+  margin: 0 0 12px;
+  font-weight: 600;
+  line-height: 1.8;
+  color: var(--ink);
+}
+
+.rate-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.rate-btn {
+  min-height: 42px;
+  padding: 8px 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--blue-pale);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.rate-btn:hover {
+  border-color: var(--blue);
+}
+
+.rate-btn:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+
+.rate-btn.selected {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: var(--white);
+  font-weight: 700;
+}
+
+.test-alert {
+  min-height: 1.6em;
+  margin: 12px 0 0;
+  color: #8c2637;
+  font-size: 0.9rem;
+}
+
+.test-intro {
+  max-width: 720px;
+}
+
+.test-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+/* ---------- بطاقة نتيجة الاختبار في ملفي ونتائجي وخطوة التوجيه ---------- */
+.test-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.test-card-head h2 {
+  margin: 0;
+}
+
+.test-done {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #e6f6ee;
+  color: #1c7a4c;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.profile-lines {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.profile-lines div {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.profile-lines dt {
+  color: var(--ink-soft);
+  min-width: 110px;
+}
+
+.profile-lines dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .profile-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rate-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

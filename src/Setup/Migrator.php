@@ -52,6 +52,14 @@ final class Migrator
         $this->addUnique('majors', 'majors_slug_unique', 'slug', $log);
 
         $this->moveOfferingColumns($log);
+
+        $this->addColumns('majors', [
+            'desires' => 'text AFTER `interests`',
+        ], $log);
+        $this->addColumns('student_profiles', [
+            'desires_result' => 'text AFTER `user_id`',
+            'skills_result' => 'text AFTER `desires_result`',
+        ], $log);
     }
 
     private function moveOfferingColumns(callable $log): void

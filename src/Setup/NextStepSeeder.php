@@ -48,6 +48,11 @@ final class NextStepSeeder
                 $added += $this->seedMajor($major) ? 1 : 0;
             }
             $log("  Majors: $added added, " . (count($seed['majors']) - $added) . ' already there.');
+
+            $tagged = $this->backfillDesires($seed['majors']);
+            if ($tagged) {
+                $log("  Desire types: filled in for $tagged majors that had none.");
+            }
         });
     }
 
@@ -125,6 +130,37 @@ final class NextStepSeeder
         return false;
     }
 
+    /**
+     * Gives majors from before the desires test their desire types: NextStep's
+     * own by slug, imported ones by their field of study (config
+     * nextstep.import_fields). Only majors whose `desires` is still NULL are
+     * touched, so a list an admin saved (even an empty one) is never replaced.
+     *
+     * @return int how many majors were filled in
+     */
+    private function backfillDesires(array $seedMajors): int
+    {
+        $bySlug = array_column($seedMajors, 'desires', 'id');
+        $byField = array_map(fn (array $defaults) => $defaults['desires'], config('nextstep.import_fields'));
+
+        $rows = DB::select(
+            'SELECT `m`.`id`, `m`.`slug`, `f`.`name` AS `field` FROM `majors` `m`
+             LEFT JOIN `fields_of_study` `f` ON `f`.`id` = `m`.`field_of_study_id`
+             WHERE `m`.`desires` IS NULL'
+        );
+
+        $filled = 0;
+        foreach ($rows as $row) {
+            $desires = $bySlug[$row['slug'] ?? ''] ?? $byField[$row['field'] ?? ''] ?? null;
+            if ($desires !== null) {
+                DB::update('majors', $row['id'], ['desires' => json_encode($desires)]);
+                $filled++;
+            }
+        }
+
+        return $filled;
+    }
+
     /** @return bool whether it was newly added */
     private function seedMajor(array $m): bool
     {
@@ -146,6 +182,7 @@ final class NextStepSeeder
             'cost_level' => $m['cost'],
             'careers' => json_encode($m['careers'], JSON_UNESCAPED_UNICODE),
             'interests' => json_encode($m['interests']),
+            'desires' => json_encode($m['desires']),
             'skills' => json_encode($m['skills']),
         ];
 

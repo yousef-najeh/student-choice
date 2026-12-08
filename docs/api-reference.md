@@ -8,7 +8,7 @@ Every endpoint below is real. The examples show what the code returns on a fresh
 
 **Pagination:** every paginated endpoint honors `?page=` (default 1) and `?per_page=` (default 20, max 1000). Lists that use a resource class (`/scholarships`, `/admin/majors`, `/admin/scholarships`, `/admin/students`) return `{ "data": [...], "links": {...}, "meta": { "current_page", "last_page", "per_page", "total", ... } }`; the plain-row lists (`/support-tickets`, `/admin/institutions`, `/admin/faculties`, `/admin/campuses`, `/admin/support-tickets`) return the flat shape `{ "current_page": 1, "data": [...], "last_page": ..., "per_page": 20, "total": ..., ... }`. The public catalog (`/majors`, `/universities`), `/assessments` and the lookup lists are **not** paginated.
 
-**Not under `/api`:** `GET /js/data.js` is the same catalog as `/majors` and `/universities`, generated as the JavaScript file NextStep's pages load (`const MAJORS = [...]`, `UNIVERSITIES`, `STREAMS`, `CITIES`, `INTERESTS`, `SKILLS`, plus NextStep's helper functions). Public, `Content-Type: application/javascript`, `Cache-Control: no-cache`. See `docs/technical-flows.md` §3.
+**Not under `/api`:** `GET /js/data.js` is the same catalog as `/majors` and `/universities`, generated as the JavaScript file NextStep's pages load (`const MAJORS = [...]`, `UNIVERSITIES`, `STREAMS`, `CITIES`, `DESIRES`, `SKILLS`, the transport data `VILLAGES`, `CITY_ROUTES`, `IN_CITY_FARE`, plus helper functions). Public, `Content-Type: application/javascript`, `Cache-Control: no-cache`. See `docs/technical-flows.md` §3.
 
 ## Error responses
 
@@ -92,7 +92,7 @@ Auth required. Revokes the current token.
 Response `200`: `{ "message": "Logged out." }`
 
 ### `GET /user`
-Auth required. Returns the current user, same shape as `/register`'s `user` object — this is `UserResource` (`src/Resources/UserResource.php`), reused everywhere a user is serialized. The `profile` only contains the student's `scholarships`; admin accounts have no profile, so their `profile` key is left out entirely.
+Auth required. Returns the current user, same shape as `/register`'s `user` object — this is `UserResource` (`src/Resources/UserResource.php`), reused everywhere a user is serialized. The `profile` contains the student's saved test results and `scholarships`; admin accounts have no profile, so their `profile` key is left out entirely.
 
 ```json
 {
@@ -101,11 +101,25 @@ Auth required. Returns the current user, same shape as `/register`'s `user` obje
     "role": "student", "is_banned": false, "banned_reason": null,
     "created_at": "2026-09-29T22:28:23.000000Z",
     "profile": {
+      "desires_result": { "care": 0, "teach": 8, "build": 25, "digital": 100, "discover": 67, "create": 50, "trade": 0, "justice": 0, "words": 17, "nature": 0 },
+      "skills_result": ["analysis", "math", "creativity"],
+      "skills_percents": { "analysis": 75, "math": 63, "comm": 13, "creativity": 50, "leadership": 25, "languages": 13, "hands": 38, "empathy": 0 },
       "scholarships": [{ "id": 1, "name": "أبناء العاملين بالتعليم العالي 100%", "discount_percentage": 100 }]
     }
   }
 }
 ```
+`desires_result`, `skills_result` (the top three skills) and `skills_percents` (every skill's percentage) are the student's latest optional test results, `null` until taken.
+
+### `PUT /user/test-results`
+Auth required, students only (an admin gets `403`). Saves the result of the desires and hobbies test and/or the skills test to the student's profile so the guidance test can reuse it. Only the keys sent are changed; `null` clears that result.
+```json
+{ "desires": { "digital": 100, "discover": 67, "create": 50 }, "skills": { "top": ["analysis", "math", "creativity"], "percents": { "analysis": 75, "math": 63, "creativity": 50 } } }
+```
+- `desires`: `{type: percent}`. Unknown types are dropped and percentages are rounded and clamped to 0–100 (types: `care`, `teach`, `build`, `digital`, `discover`, `create`, `trade`, `justice`, `words`, `nature`).
+- `skills`: `{top, percents}`, the top skill codes and a percentage per skill code from `config/nextstep.php`; unknown codes are dropped and percentages clamped to 0–100. A plain list of codes is also accepted and stored as `top` with no percentages.
+
+Response `200`: `{ "data": { ... } }`, the user in the same shape as `GET /user`.
 `scholarships` is only ever set by an admin (see "Admin — students" below). There's no endpoint for a student to edit their own account.
 
 ---
@@ -123,8 +137,8 @@ The current user's saved results, newest first, unpaginated.
       "id": 7,
       "created_at": "2026-10-29T12:00:00.000000Z",
       "answers": {
-        "name": "سارة", "city": "نابلس", "stream": "scientific", "canMove": true, "gpa": 96.5,
-        "interests": ["medicine", "science"], "skills": ["analysis", "empathy"], "finance": "medium"
+        "name": "سارة", "city": "نابلس", "village": "حوارة", "stream": "scientific", "canMove": true, "gpa": 96.5,
+        "desires": { "care": 92, "discover": 58, "teach": 25 }, "skills": ["analysis", "empathy"], "finance": "medium"
       },
       "results": [
         {
@@ -143,8 +157,8 @@ Request body — the answers and the ranked majors, as `assess.js` sends them:
 ```json
 {
   "answers": {
-    "name": "سارة", "city": "نابلس", "stream": "scientific", "canMove": true, "gpa": "96.5",
-    "interests": ["medicine", "science"], "skills": ["analysis", "empathy"], "finance": "medium"
+    "name": "سارة", "city": "نابلس", "village": "حوارة", "stream": "scientific", "canMove": true, "gpa": "96.5",
+    "desires": { "care": 92, "discover": 58, "teach": 25 }, "skills": ["analysis", "empathy"], "finance": "medium"
   },
   "results": [
     { "major_id": 1, "score": 96, "reasons": ["معدلك ضمن النطاق التقريبي المطلوب", "..."] }
@@ -152,7 +166,7 @@ Request body — the answers and the ranked majors, as `assess.js` sends them:
 }
 ```
 - `answers` and `results` are required arrays; `results` has at most 30 entries.
-- `answers` is reduced to the keys above: text fields trimmed and capped at 500 characters, `canMove` a boolean, `gpa` a number clamped to 0–100 (or `null` if it isn't numeric), `interests`/`skills` lists of strings, `finance` one of `low`/`medium`/`high` (anything else becomes `medium`). Unknown keys are dropped.
+- `answers` is reduced to the keys above: text fields trimmed and capped at 500 characters, `canMove` a boolean, `gpa` a number clamped to 0–100 (or `null` if it isn't numeric), `desires` the desires test's `{type: percent}` (known types only, 0–100; `null` if the test was skipped), `skills` a list of strings, `finance` one of `low`/`medium`/`high` (anything else becomes `medium`). Unknown keys are dropped. `village` is the student's village around `city`, or `""` when they live in the city itself; it's stored as text and not checked against the villages table.
 - each result's `major_id` must be an existing major, otherwise `422` with `errors["results.N"] = ["The selected major is invalid."]`. The server adds the major's current `name`, `icon` and `category` (so the saved result still reads right if the major is renamed or deleted later), clamps `score` to an integer 0–100, and keeps at most 10 `reasons` (each up to 500 characters).
 
 Response `201`: `{ "data": { ... } }`, the stored row in the same shape as one entry of `GET /assessments`.
@@ -180,7 +194,7 @@ Public. Every major, ordered by id, as a **plain array** (no `data` wrapper, no 
     "minGpa": 95,
     "cost": "high",
     "streams": ["scientific"],
-    "interests": ["medicine", "science"],
+    "desires": ["care", "discover"],
     "skills": ["analysis", "empathy", "math"],
     "universities": [2, 3, 5, 10, 11],
     "careers": ["طبيب عام", "تخصص طبي", "بحث طبي"],
@@ -191,7 +205,7 @@ Public. Every major, ordered by id, as a **plain array** (no `data` wrapper, no 
 ```
 - `category` is the major's field of study; `duration` is `study_duration_text`; `minGpa` is `min_gpa_to_apply`; `cost` is `cost_level` (`low`/`medium`/`high`).
 - `streams` are tawjihi branch ids as in `STREAMS`: the branch's `code` (`"scientific"`), or its row id as a string for a branch that has no code. A major with no recorded branches lists **every** stream (it's open to all).
-- `interests` / `skills` are codes from `config/nextstep.php` (`INTERESTS` / `SKILLS` in data.js).
+- `desires` / `skills` are codes from `config/nextstep.php` (`DESIRES` / `SKILLS` in data.js). `desires` are the desire types the major is matched on against the student's desires test.
 - `universities` are institution ids (the ids in `GET /universities`) of the major's offerings.
 - No prices, credit hours or scholarships here; the per-university details are only in the admin API (`offerings` in "Admin — majors" below), and scholarships belong to *students*.
 
@@ -338,6 +352,40 @@ Campuses are informational: the catalog and the matching use the institution's o
 
 ---
 
+## Admin — transport (villages & city fares)
+
+The data behind the transport estimate (`docs/technical-flows.md` §9). Both are plain paginated lists (`GET`, `POST`, `PUT /{id}`, `DELETE /{id}`); all fares are one way, in shekels.
+
+### `GET/POST/PUT/DELETE /admin/villages`
+`POST` body: `{ "city_id": 7, "name": "حوارة", "distance": "medium", "custom_price": null }`.
+- `distance` is `close`, `medium` or `far` (5 / 7 / 10, from `config/nextstep.php`).
+- `custom_price` is optional: a number overrides the distance level's price, `null` goes back to it.
+- a village name is unique within its city; a duplicate → `422` on `name`.
+```json
+{
+  "id": 12, "city_id": 7, "name": "حوارة", "distance": "medium", "custom_price": null,
+  "price": 7,
+  "city": { "id": 7, "region_id": 1, "name": "نابلس", "region": { "id": 1, "name": "الضفة الغربية" } },
+  "created_at": "...", "updated_at": "..."
+}
+```
+`price` is read-only: the fare actually used (the custom price, or the distance level's).
+
+### `GET/POST/PUT/DELETE /admin/city-routes`
+`POST` body: `{ "city_a_id": 7, "city_b_id": 1, "price": 8 }`. A fare applies in both directions, so each pair of cities exists once: it's saved with the smaller city id as `city_a_id`, whichever order it was sent in.
+- the same city twice → `422` on `city_b_id` (`"Choose two different cities."`);
+- a pair that already has a fare, in either order → `422` on `city_b_id`.
+```json
+{
+  "id": 1, "city_a_id": 1, "city_b_id": 7, "price": 8,
+  "city_a": { "id": 1, "name": "طولكرم" }, "city_b": { "id": 7, "name": "نابلس" },
+  "created_at": "...", "updated_at": "..."
+}
+```
+Deleting a city (lookup CRUD) deletes its villages and fares.
+
+---
+
 ## Admin — majors & scholarships
 
 These two use `MajorResource`/`ScholarshipResource` (wrapped in `{"data": ...}`; lists in the paginated resource shape). `GET` (list), `POST`, `PUT /{id}` and `DELETE /{id}` only — read a single major through the public `GET /majors/{id}` (NextStep shape) and a single scholarship through `GET /scholarships/{id}`.
@@ -349,13 +397,13 @@ These two use `MajorResource`/`ScholarshipResource` (wrapped in `{"data": ...}`;
   "name": "ZZ Docs Test Major", "field_of_study_id": 1, "degree_level_id": null,
   "icon": "🧪", "summary": "Example major for the docs.", "study_duration_text": "4 سنوات",
   "min_gpa_to_apply": 70, "cost_level": "medium",
-  "careers": ["مختبرات", "بحث علمي"], "interests": ["science", "medicine"], "skills": ["analysis"],
+  "careers": ["مختبرات", "بحث علمي"], "desires": ["discover", "care"], "skills": ["analysis"],
   "tawjihi_branch_ids": [1], "institution_ids": [2, 3]
 }
 ```
 - `name` is required on `POST` (max 255); everything is optional on `PUT`, which accepts partial bodies.
 - `field_of_study_id` (the NextStep category) and `degree_level_id` must exist or be `null`; `icon` max 16 characters; `summary` max 2000; `study_duration_text` max 255; `min_gpa_to_apply` 0–100; `cost_level` one of `low`, `medium`, `high`.
-- `careers` is a list of strings (max 255 each). `interests` and `skills` are lists of codes, and each must be one of the ids in `config/nextstep.php` (`medicine`, `engineering`, `tech`, ... / `analysis`, `math`, `comm`, ...). Each list replaces the stored one; omit it to leave it unchanged.
+- `careers` is a list of strings (max 255 each). `desires` and `skills` are lists of codes, and each must be one of the ids in `config/nextstep.php` (`care`, `build`, `digital`, ... / `analysis`, `math`, `comm`, ...). The older `interests` list is still accepted and returned, but nothing uses it. Each list replaces the stored one; omit it to leave it unchanged.
 - `tawjihi_branch_ids` / `institution_ids` each replace that whole set — omit a key entirely to leave it untouched; send `[]` to clear it. An empty `tawjihi_branch_ids` means "open to all branches". For `institution_ids`, offerings that stay keep their details (price, credit hours, ...), new ones start empty, and removed ones are deleted with their details.
 
 Response `201` (`200` for `PUT`) is the full `MajorResource` shape — every editable field plus the offerings:
@@ -373,6 +421,7 @@ Response `201` (`200` for `PUT`) is the full `MajorResource` shape — every edi
     "cost_level": "high",
     "careers": ["طبيب عام", "تخصص طبي", "بحث طبي"],
     "interests": ["medicine", "science"],
+    "desires": ["care", "discover"],
     "skills": ["analysis", "empathy", "math"],
     "tawjihi_branch_ids": [1], "tawjihi_branches": ["علمي"],
     "offerings": [

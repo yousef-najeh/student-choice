@@ -241,6 +241,10 @@
         "medicine",
         "science"
       ],
+      "desires": [
+        "care",
+        "discover"
+      ],
       "skills": [
         "analysis",
         "empathy",
@@ -274,6 +278,10 @@
       "interests": [
         "medicine"
       ],
+      "desires": [
+        "care",
+        "discover"
+      ],
       "skills": [
         "hands",
         "empathy",
@@ -305,6 +313,10 @@
       "interests": [
         "medicine",
         "science"
+      ],
+      "desires": [
+        "discover",
+        "care"
       ],
       "skills": [
         "analysis",
@@ -340,6 +352,9 @@
         "medicine",
         "social"
       ],
+      "desires": [
+        "care"
+      ],
       "skills": [
         "empathy",
         "comm",
@@ -373,6 +388,9 @@
       "interests": [
         "medicine"
       ],
+      "desires": [
+        "care"
+      ],
       "skills": [
         "hands",
         "empathy",
@@ -404,6 +422,10 @@
       ],
       "interests": [
         "tech"
+      ],
+      "desires": [
+        "digital",
+        "discover"
       ],
       "skills": [
         "analysis",
@@ -443,6 +465,10 @@
         "tech",
         "engineering"
       ],
+      "desires": [
+        "digital",
+        "build"
+      ],
       "skills": [
         "analysis",
         "math",
@@ -477,6 +503,9 @@
       "interests": [
         "tech"
       ],
+      "desires": [
+        "digital"
+      ],
       "skills": [
         "analysis",
         "hands",
@@ -510,6 +539,9 @@
       ],
       "interests": [
         "engineering"
+      ],
+      "desires": [
+        "build"
       ],
       "skills": [
         "math",
@@ -547,6 +579,10 @@
         "engineering",
         "tech"
       ],
+      "desires": [
+        "build",
+        "digital"
+      ],
       "skills": [
         "math",
         "analysis",
@@ -581,6 +617,10 @@
         "engineering",
         "arts"
       ],
+      "desires": [
+        "build",
+        "create"
+      ],
       "skills": [
         "creativity",
         "hands",
@@ -613,6 +653,9 @@
       ],
       "interests": [
         "business"
+      ],
+      "desires": [
+        "trade"
       ],
       "skills": [
         "leadership",
@@ -650,6 +693,9 @@
       "interests": [
         "business"
       ],
+      "desires": [
+        "trade"
+      ],
       "skills": [
         "math",
         "analysis",
@@ -686,6 +732,10 @@
         "business",
         "science"
       ],
+      "desires": [
+        "trade",
+        "justice"
+      ],
       "skills": [
         "analysis",
         "math",
@@ -719,6 +769,10 @@
       ],
       "interests": [
         "law"
+      ],
+      "desires": [
+        "justice",
+        "words"
       ],
       "skills": [
         "languages",
@@ -756,6 +810,9 @@
         "law",
         "social"
       ],
+      "desires": [
+        "justice"
+      ],
       "skills": [
         "comm",
         "languages",
@@ -790,6 +847,9 @@
       "interests": [
         "education",
         "social"
+      ],
+      "desires": [
+        "teach"
       ],
       "skills": [
         "comm",
@@ -828,6 +888,10 @@
         "education",
         "arts"
       ],
+      "desires": [
+        "words",
+        "teach"
+      ],
       "skills": [
         "languages",
         "comm",
@@ -862,6 +926,10 @@
       ],
       "interests": [
         "arts"
+      ],
+      "desires": [
+        "create",
+        "words"
       ],
       "skills": [
         "creativity",
@@ -899,6 +967,10 @@
         "arts",
         "tech"
       ],
+      "desires": [
+        "create",
+        "digital"
+      ],
       "skills": [
         "creativity",
         "hands",
@@ -931,6 +1003,10 @@
       ],
       "interests": [
         "social"
+      ],
+      "desires": [
+        "care",
+        "justice"
       ],
       "skills": [
         "empathy",
@@ -967,6 +1043,10 @@
         "science",
         "education"
       ],
+      "desires": [
+        "care",
+        "discover"
+      ],
       "skills": [
         "empathy",
         "analysis",
@@ -999,6 +1079,10 @@
       "interests": [
         "agriculture",
         "science"
+      ],
+      "desires": [
+        "nature",
+        "discover"
       ],
       "skills": [
         "hands",
@@ -1033,6 +1117,10 @@
         "agriculture",
         "science"
       ],
+      "desires": [
+        "nature",
+        "discover"
+      ],
       "skills": [
         "analysis",
         "hands",
@@ -1066,6 +1154,10 @@
       "interests": [
         "education",
         "law"
+      ],
+      "desires": [
+        "justice",
+        "teach"
       ],
       "skills": [
         "languages",
@@ -1103,6 +1195,10 @@
         "business",
         "arts"
       ],
+      "desires": [
+        "trade",
+        "words"
+      ],
       "skills": [
         "comm",
         "languages",
@@ -1134,6 +1230,10 @@
       "interests": [
         "science",
         "medicine"
+      ],
+      "desires": [
+        "discover",
+        "nature"
       ],
       "skills": [
         "analysis",

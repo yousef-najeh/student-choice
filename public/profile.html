@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ملفي | Next Step</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/tests.css" />
+  </head>
+  <body>
+    <div class="bg-pattern"></div>
+    <header class="site-header">
+      <div class="nav-wrap">
+        <a class="logo" href="index.html">
+          <span class="logo-mark">NS</span>
+          Next Step
+        </a>
+        <button class="menu-toggle" type="button" data-menu>القائمة</button>
+        <nav class="nav-links" data-nav>
+          <a href="index.html">الرئيسية</a>
+          <a href="assess.html">اختبار التوجيه</a>
+          <a href="majors.html">التخصصات</a>
+          <a href="universities.html">الجامعات</a>
+          <a href="about.html">عن المشروع</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="page">
+      <section class="page-hero">
+        <span class="kicker">حسابي</span>
+        <h1 id="profileTitle">ملفي</h1>
+        <p class="muted">بياناتك ونتيجتا الاختبارين الاختياريين. اختبار التوجيه يستخدمهما تلقائيًا في ترتيب التخصصات.</p>
+      </section>
+
+      <section class="section" style="margin-top: 12px">
+        <p class="muted" id="profileLoading">جارٍ التحميل…</p>
+
+        <div class="hidden" id="profileContent">
+          <div class="wizard-card" style="margin-bottom: 20px">
+            <div class="test-card-head"><h2>بياناتي</h2></div>
+            <dl class="profile-lines">
+              <div><dt>الاسم</dt><dd id="profileName"></dd></div>
+              <div><dt>البريد الإلكتروني</dt><dd id="profileEmail" dir="ltr"></dd></div>
+              <div><dt>المنح</dt><dd><div class="chip-row" id="profileScholarships"></div></dd></div>
+            </dl>
+            <div class="test-actions">
+              <a class="btn btn-primary" href="assess.html">ابدأ اختبار التوجيه</a>
+              <a class="btn btn-ghost" href="my-results.html">نتائجي المحفوظة</a>
+            </div>
+          </div>
+
+          <div class="profile-grid">
+            <div class="wizard-card">
+              <div class="test-card-head">
+                <h2>ميولي وهواياتي</h2>
+                <span class="test-done hidden" id="desiresBadge">أكملت الاختبار ✓</span>
+              </div>
+              <p class="muted" id="desiresEmpty">
+                لم تُجرِ اختبار الميول والهوايات بعد. هو اختياري، وله الوزن الأكبر في ترتيب التخصصات إن أجبت عنه.
+              </p>
+              <div id="desiresBars"></div>
+              <div class="test-actions">
+                <a class="btn btn-primary" id="desiresLink" href="desires-test.html?from=profile">ابدأ الاختبار</a>
+              </div>
+            </div>
+
+            <div class="wizard-card">
+              <div class="test-card-head">
+                <h2>مهاراتي</h2>
+                <span class="test-done hidden" id="skillsBadge">أكملت الاختبار ✓</span>
+              </div>
+              <p class="muted" id="skillsEmpty">
+                لم تُجرِ اختبار المهارات بعد. هو اختياري، وأعلى ثلاث مهارات فيه تُختار تلقائيًا في خطوة المهارات.
+              </p>
+              <div id="skillsBars"></div>
+              <div class="test-actions">
+                <a class="btn btn-primary" id="skillsLink" href="skills-test.html?from=profile">ابدأ الاختبار</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <div>صُمّم لطلاب فلسطين</div>
+      </div>
+    </footer>
+    <script src="js/api.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/profile.js"></script>
+  </body>
+</html>

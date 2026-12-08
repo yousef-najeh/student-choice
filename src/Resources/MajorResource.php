@@ -25,6 +25,7 @@ final class MajorResource
             'cost_level' => $major['cost_level'],
             'careers' => $major['careers'],
             'interests' => $major['interests'],
+            'desires' => $major['desires'],
             'skills' => $major['skills'],
             'tawjihi_branch_ids' => array_column($major['tawjihi_branches'], 'id'),
             'tawjihi_branches' => array_column($major['tawjihi_branches'], 'name'),
