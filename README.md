@@ -15,8 +15,8 @@ PHP and MySQL.
 
 ## Requirements
 
-- PHP 8.1 or newer with the `pdo_mysql`, `mbstring` and `zlib` extensions
-  (all enabled in a stock XAMPP install)
+- PHP 8.1 or newer with the `pdo_mysql`, `mbstring`, `zlib` and `curl`
+  extensions (all enabled in a stock XAMPP install)
 - MySQL or MariaDB
 
 ## Setup (XAMPP)
@@ -53,7 +53,24 @@ PHP and MySQL.
 
    Setup already loads mock villages and city-to-city fares; both can be
    edited in the admin panel's "المواصلات" tab.
-6. Start the site:
+6. Optional: turn on the chat assistant (the round button in the corner of
+   the student pages). Put one AI key in `.env`, either a Google Gemini key
+   from <https://aistudio.google.com> (has a free tier) or an Anthropic
+   Claude key from <https://platform.claude.com>:
+
+   ```
+   GEMINI_API_KEY=...
+   ANTHROPIC_API_KEY=sk-ant-...
+   ```
+
+   The assistant answers from the site's own catalog (majors, universities,
+   prices, scholarships, transport fares), read from the database with every
+   message; it never sees user accounts or test results.
+   Gemini is used if both are set. Messages count against that key's quota
+   or bill, so each student is limited to `CHAT_DAILY_LIMIT` messages a day
+   (50 by default). Without a key the site works as usual and the chat says
+   it isn't turned on.
+7. Start the site:
 
    ```
    php -S localhost:8000 -t public public/index.php

@@ -308,3 +308,13 @@ CREATE TABLE IF NOT EXISTS `city_routes` (
   CONSTRAINT `city_routes_city_a_id_foreign` FOREIGN KEY (`city_a_id`) REFERENCES `cities` (`id`) ON DELETE CASCADE,
   CONSTRAINT `city_routes_city_b_id_foreign` FOREIGN KEY (`city_b_id`) REFERENCES `cities` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- How many chat-assistant messages each student sent on each day (UTC), for
+-- the daily limit in config/chat.php. The conversations themselves aren't stored.
+CREATE TABLE IF NOT EXISTS `chat_usage` (
+  `user_id` bigint unsigned NOT NULL,
+  `day` date NOT NULL,
+  `messages` int unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`user_id`,`day`),
+  CONSTRAINT `chat_usage_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

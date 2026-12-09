@@ -17,6 +17,7 @@ use App\Controllers\Admin;
 use App\Controllers\AssessmentController;
 use App\Controllers\AuthController;
 use App\Controllers\CatalogController;
+use App\Controllers\ChatController;
 use App\Controllers\Lookup;
 use App\Controllers\ScholarshipController;
 use App\Controllers\SupportTicketController;
@@ -41,6 +42,9 @@ return function (Router $r): void {
     $r->delete('/api/assessments/{id}', [AssessmentController::class, 'destroy'], $auth);
     $r->get('/api/support-tickets', [SupportTicketController::class, 'index'], $auth);
     $r->post('/api/support-tickets', [SupportTicketController::class, 'store'], $auth);
+
+    // --- Chat assistant ---
+    $r->post('/api/chat', [ChatController::class, 'send'], $auth);
 
     // --- Admin ---
     $resources = [

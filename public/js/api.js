@@ -29,6 +29,7 @@ const Api = (() => {
     // A test result kept for this browser session belongs to whoever just logged out.
     sessionStorage.removeItem('nextStepDesireResults');
     sessionStorage.removeItem('nextStepSkillTestResult');
+    sessionStorage.removeItem('nextStepChat');
   }
 
   async function request(method, path, body) {

@@ -314,6 +314,23 @@ Auth required. `{ "subject": "...", "message": "..." }` (subject max 255, messag
 
 ---
 
+## Chat assistant (student)
+
+### `POST /chat`
+Auth required. The browser keeps the conversation and sends it all each time; the server forwards it to Google Gemini or Anthropic Claude, whichever has a key (`config/chat.php`; Gemini if both), and stores nothing but a per-day message count. With every message it also sends the public catalog, read fresh from the database (`src/Catalog/ChatCatalog.php`): universities, majors and where they're offered, scholarships, and the transport fares already worked out per village/city. Nothing about users (accounts, profiles, test results) is ever sent.
+```json
+{ "messages": [
+  { "role": "user", "content": "ما الفرق بين هندسة الحاسوب وعلم الحاسوب؟" },
+  { "role": "assistant", "content": "..." },
+  { "role": "user", "content": "وأيهما أسهل في إيجاد عمل؟" }
+] }
+```
+Turns alternate, starting and ending with `user`. Only the last 20 are used (a leading `assistant` turn left by the cut is dropped). A question can be up to 2000 characters, an earlier reply up to 8000. → `200 { "reply": "..." }`.
+
+Errors (all `{ "message": "..." }`, in Arabic for the chat panel): `422` the conversation isn't in that shape or a message is too long; `429` the student reached `CHAT_DAILY_LIMIT` for today (UTC); `503` neither `GEMINI_API_KEY` nor `ANTHROPIC_API_KEY` is set, or the AI is busy (an overloaded model is retried once first); `502` the AI couldn't be reached or returned an error. With `APP_DEBUG=true`, `502`/`503` messages end with the AI service's own error, e.g. `(HTTP 503 UNAVAILABLE: This model is currently experiencing high demand. ...)`.
+
+---
+
 ## Admin — institutions / faculties / campuses
 
 All behind the `authenticate` + `notBanned` + `admin` middleware (`403` otherwise). `GET` (list), `POST`, `PUT /{id}` and `DELETE /{id}` on each, plus `GET /admin/institutions/{id}` — there's no single-record `GET` for faculties or campuses (`405`). These three have no resource class, so `store`/`update` return the table row (`PUT` accepts partial bodies), and the paginated `index` (flat paginator shape) / `show` return it with related rows attached: institutions with `campuses` (each with `city` and its `region`) and `faculties`; faculties with `institution`; campuses with `institution` and `city` (with `region`).
