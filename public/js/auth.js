@@ -58,15 +58,15 @@ document.addEventListener("DOMContentLoaded", function () {
         return "تم إيقاف حسابك." + (error.data && error.data.reason ? " السبب: " + error.data.reason : "");
       }
       if (errors.email && /taken/.test(errors.email[0])) {
-        return "هذا البريد الإلكتروني مسجّل مسبقًا. سجّلي الدخول بدلًا من ذلك.";
+        return "هذا البريد الإلكتروني مسجّل مسبقًا. سجّل الدخول بدلًا من ذلك.";
       }
       if (error.status === 422 && errors.email) {
         return "البريد الإلكتروني أو كلمة السر غير صحيحة.";
       }
       if (error.status === 422) {
-        return "تحقّقي من البيانات المدخلة: " + error.message;
+        return "تحقّق من البيانات المدخلة ثم أعد المحاولة.";
       }
-      return "تعذّر الاتصال بالخادم. حاولي مرة أخرى.";
+      return "تعذّر الاتصال بالخادم. حاول مرة أخرى.";
     }
   
     if (loginForm) {
@@ -77,12 +77,12 @@ document.addEventListener("DOMContentLoaded", function () {
         const password = document.getElementById("password").value;
   
         if (!isValidEmail(email)) {
-          showMessage("أدخلي بريدًا إلكترونيًا صحيحًا.", "error");
+          showMessage("أدخل بريدًا إلكترونيًا صحيحًا.", "error");
           return;
         }
   
         if (!password) {
-          showMessage("أدخلي كلمة السر.", "error");
+          showMessage("أدخل كلمة السر.", "error");
           return;
         }
   
@@ -105,12 +105,12 @@ document.addEventListener("DOMContentLoaded", function () {
           document.getElementById("confirmPassword").value;
   
         if (name.length < 2) {
-          showMessage("أدخلي الاسم الكامل.", "error");
+          showMessage("أدخل اسمك الكامل.", "error");
           return;
         }
   
         if (!isValidEmail(email)) {
-          showMessage("أدخلي بريدًا إلكترونيًا صحيحًا.", "error");
+          showMessage("أدخل بريدًا إلكترونيًا صحيحًا.", "error");
           return;
         }
   
@@ -144,7 +144,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const email = getEmail();
   
         if (!isValidEmail(email)) {
-          showMessage("أدخلي بريدًا إلكترونيًا صحيحًا.", "error");
+          showMessage("أدخل بريدًا إلكترونيًا صحيحًا.", "error");
           return;
         }
   

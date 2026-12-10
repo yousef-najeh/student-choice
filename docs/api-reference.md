@@ -1,6 +1,6 @@
 # Student Choice (NextStep) — API Reference
 
-Every endpoint below is real. The examples show what the code returns on a fresh database created by `php bin/setup.php` (so ids and names come from NextStep's seed in `database/nextstep-seed.json`); they were written from the code and earlier live captures, so treat ids and counts as illustrative. Large arrays are trimmed with a `// … N more` note for readability; the real response isn't truncated.
+Every endpoint below is real. The examples were written from the code and live captures, some from before the catalog came from `database/majors.xlsx`, so treat ids, names and counts as illustrative. Large arrays are trimmed with a `// … N more` note for readability; the real response isn't truncated.
 
 **Base URL:** `http://localhost:8000/api` (local dev via `php -S localhost:8000 -t public public/index.php`)
 **Auth:** bearer tokens (`<id>|<plaintext>`, the same format Laravel Sanctum used, so older tokens still work). After `/login` or `/register`, send `Authorization: Bearer <token>` on every subsequent request.
@@ -207,7 +207,13 @@ Public. Every major, ordered by id, as a **plain array** (no `data` wrapper, no 
 - `streams` are tawjihi branch ids as in `STREAMS`: the branch's `code` (`"scientific"`), or its row id as a string for a branch that has no code. A major with no recorded branches lists **every** stream (it's open to all).
 - `desires` / `skills` are codes from `config/nextstep.php` (`DESIRES` / `SKILLS` in data.js). `desires` are the desire types the major is matched on against the student's desires test.
 - `universities` are institution ids (the ids in `GET /universities`) of the major's offerings.
-- No prices, credit hours or scholarships here; the per-university details are only in the admin API (`offerings` in "Admin — majors" below), and scholarships belong to *students*.
+- `offerings` holds the per-university details where the catalog has them: `{university, price, currency, hours, admissionAverage, link}`, with `price` per credit hour in `currency` (`"JOD"` or `"ILS"`). Scholarships aren't here; they belong to *students*.
+
+### `GET /stats`
+Public. How many universities and colleges, and majors, the catalog has; the home page shows them.
+```json
+{ "universities": 33, "majors": 642 }
+```
 
 ### `GET /majors/{id}`
 Public. One major in the same shape, **not** wrapped in `data`. Unknown id → `404` (`"Major not found."`).
@@ -311,6 +317,30 @@ Auth required. Returns only the current user's tickets, newest first, paginated 
 
 ### `POST /support-tickets`
 Auth required. `{ "subject": "...", "message": "..." }` (subject max 255, message max 5000 characters) → `201`, returns the created ticket (same shape as above, `admin_reply: null`, `status: "open"`).
+
+---
+
+## Feedback
+
+One feedback per student: 1–5 stars and a text of 3–500 characters. It's public right away: the home page shows the best-rated.
+
+### `GET /feedback`
+Public. What the home page shows: feedback with 4 or 5 stars that an admin hasn't hidden (and whose student isn't banned), highest rating first, then newest, at most 6. Only the student's **first name** is returned, never the full name or email.
+```json
+[ { "name": "ليان", "rating": 5, "message": "ساعدني الموقع أختار تخصصي", "date": "2026-12-09T17:13:33.000000Z" } ]
+```
+
+### `GET /feedback/mine`
+Auth required. `{ "feedback": { "id", "rating", "message", "is_hidden", "created_at", "updated_at" } }`, or `{ "feedback": null }` if the student hasn't sent any.
+
+### `PUT /feedback/mine`
+Auth required, students only (`403` for admins). `{ "rating": 1-5, "message": "..." }` creates or replaces the student's feedback; returns the same shape as above. Editing doesn't undo an admin's "hidden".
+
+### `DELETE /feedback/mine`
+Auth required. Deletes the student's feedback → `{ "feedback": null }`.
+
+### `GET /admin/feedback` · `PUT /admin/feedback/{id}` · `DELETE /admin/feedback/{id}`
+Admin. The list is every feedback, newest first, paginated (flat shape), each with `user: { id, name, email }`. `PUT` takes `{ "is_hidden": 1 }` to hide it from the home page or `{ "is_hidden": 0 }` to show it again. `DELETE` → `204`.
 
 ---
 
@@ -444,14 +474,14 @@ Response `201` (`200` for `PUT`) is the full `MajorResource` shape — every edi
     "offerings": [
       {
         "institution_id": 2, "institution": "جامعة النجاح الوطنية", "faculty": null,
-        "credit_hour_price": null, "credit_hours": null, "admission_average": null, "admission_link": null
+        "credit_hour_price": 160, "price_currency": "JOD", "credit_hours": 211, "admission_average": 95.3, "admission_link": "https://…"
       }
       // … 4 more
     ]
   }
 }
 ```
-The offering details (`faculty`, `credit_hour_price`, `credit_hours`, `admission_average`, `admission_link`) are read-only here; they're filled by `php bin/import-majors.php`. `DELETE` → `204`, and removes the major's offerings and branch links; saved assessments that mention it keep their stored name.
+The offering details (`faculty`, `credit_hour_price`, `price_currency` (`JOD` or `ILS`), `credit_hours`, `admission_average`, `admission_link`) are read-only here; they're filled by `php bin/import-catalog.php`. `DELETE` → `204`, and removes the major's offerings and branch links; saved assessments that mention it keep their stored name.
 
 ### `GET/POST/PUT/DELETE /admin/scholarships`
 This manages the scholarship *catalog* only (name/description/discount/eligibility notes) — assigning one to a student happens on the student endpoints below, not here.

@@ -5,356 +5,631 @@ namespace App\Import;
 use App\Core\DB;
 
 /**
- * Imports the detailed major/institution/scholarship catalog from the provided
- * spreadsheet (18 columns, one row per major-at-an-institution). Column layout
- * is fixed (A-R); see the header check below. Safe to re-run: everything is
- * found-or-created / updated by name, so importing the same file twice just
- * refreshes the data instead of duplicating it.
+ * Replaces the catalog (universities and colleges with their campuses and
+ * faculties, majors, the universities offering each major, and the tawjihi
+ * branches a major accepts) with the contents of a spreadsheet:
+ * database/majors.xlsx by default, one row per major at one institution, 18
+ * columns A-R (see EXPECTED_HEADER).
  *
- * Each row becomes a major (found by name, so a major NextStep already seeded
- * is reused) plus that major's offering at the row's institution, which holds
- * the price, credit hours and admission figures.
+ * It's a replace, not a merge: an institution or major that isn't in the
+ * file is removed, and admin edits to the catalog are overwritten. Rows are
+ * matched to the existing institutions and majors by name, so those keep
+ * their ids. NextStep's own universities and majors (database/nextstep-seed.json)
+ * keep their hand-written descriptions, desire types and skills when the file
+ * names them; every other major gets its category's (config nextstep.import_fields).
+ *
+ * The sheet is compiled by hand, so each cell is read leniently and anything
+ * that can't be read is left empty rather than guessed: see the parse methods.
+ * Rows for graduate degrees are skipped, as the site is for tawjihi students.
  */
 final class MajorImporter
 {
+    public const DEFAULT_FILE = 'database/majors.xlsx';
+
     public const EXPECTED_HEADER = [
         'A' => 'التخصص', 'B' => 'المؤسسة', 'C' => 'الدرجة العلمية', 'D' => 'نوع المؤسسة',
         'E' => 'المنطقة', 'F' => 'المدينة / الفرع', 'G' => 'الكلية / الوحدة', 'H' => 'مجال الدراسة',
     ];
 
+    private const BACHELOR = 'بكالوريوس';
+
+    private const GRADUATE_DEGREES = ['ماجستير', 'دكتوراه', 'التأهيل التربوي'];
+
+    private const OTHER_CATEGORY = 'أخرى';
+
+    /** Tawjihi branch code => words naming it in the "الفرع المطلوب" column. */
+    private const BRANCH_WORDS = [
+        'scientific' => ['علمي'],
+        'literary' => ['ادبي'],
+        'industrial' => ['صناعي'],
+        'agricultural' => ['زراعي'],
+        'it' => ['تكنولوج', 'معلومات'],
+        'commercial' => ['تجاري'],
+        'sharia' => ['شرعي'],
+        'hospitality' => ['فندقي'],
+    ];
+
+    /** Phrases in the branch column that mean every branch is accepted. */
+    private const ALL_BRANCHES = ['جميع', 'كافه', 'بدون توجيهي', 'العاشر', 'حسب فرع'];
+
+    private array $seed;
+
+    /** @var array<int, string> city name by id, for the cities a campus can be in */
+    private array $cities = [];
+
+    /** @var array<int, array{0: string, 1: int}> [place name, city id]: cities, then villages */
+    private array $places = [];
+
     /**
      * @param callable(string): void $log progress output
-     * @return int number of sheet rows imported
+     * @return array{institutions: int, majors: int, offerings: int, skipped: string[], warnings: string[]}
      */
-    /** @var array<int, true> majors some row marked open to every branch ("جميع") during this import */
-    private array $openToAll = [];
-
-    public function import(string $path, callable $log): int
+    public function import(string $path, callable $log): array
     {
         $rows = (new XlsxReader($path))->rows();
+        $this->checkHeader(array_shift($rows) ?? []);
+        $this->seed = json_decode(file_get_contents(BASE_PATH . '/database/nextstep-seed.json'), true, 512, JSON_THROW_ON_ERROR);
+        $this->loadPlaces();
 
-        $header = array_shift($rows) ?? [];
-        foreach (self::EXPECTED_HEADER as $col => $expected) {
-            $found = trim((string) ($header[$col] ?? ''));
-            if ($found !== $expected) {
-                throw new \RuntimeException("Unexpected header in column {$col}: expected \"{$expected}\", found \"{$found}\". Aborting so bad data isn't imported.");
-            }
-        }
-
-        $count = 0;
+        $parsed = [];
+        $skipped = [];
         foreach ($rows as $index => $row) {
-            if (trim((string) ($row['A'] ?? '')) === '') {
+            $line = $index + 2; // sheet row number: the header is row 1
+            $name = self::clean($row['A'] ?? null);
+            if ($name === null) {
                 continue;
             }
+            $degree = $this->degree($row['C'] ?? null);
+            if ($degree !== null && self::isGraduate($degree)) {
+                $skipped[] = "Row {$line} ({$name}): {$degree} is a graduate degree.";
 
-            DB::transaction(fn () => $this->importRow($row));
-            $count++;
-
-            if ($count % 10 === 0) {
-                $log(sprintf('  %d / %d rows', $index + 1, count($rows)));
+                continue;
             }
-        }
+            if (self::clean($row['B'] ?? null) === null) {
+                $skipped[] = "Row {$line} ({$name}): no institution.";
 
-        return $count;
+                continue;
+            }
+            $parsed[] = $this->parseRow($row, $degree);
+        }
+        $log('  Read ' . count($parsed) . ' rows (' . count($skipped) . ' skipped).');
+
+        $warnings = [];
+        $counts = DB::transaction(function () use ($parsed, &$warnings) {
+            DB::statement('DELETE FROM `major_offerings`');
+            DB::statement('DELETE FROM `major_tawjihi_branch`');
+            DB::statement('DELETE FROM `campuses`');
+            DB::statement('DELETE FROM `faculties`');
+
+            $institutionIds = $this->saveInstitutions($parsed, $warnings);
+            $offerings = $this->saveMajors($parsed, $institutionIds);
+            $this->removeUnused();
+
+            return [
+                'institutions' => count(array_unique($institutionIds)),
+                'majors' => (int) DB::value('SELECT COUNT(*) FROM `majors`'),
+                'offerings' => $offerings,
+            ];
+        });
+
+        return $counts + ['skipped' => $skipped, 'warnings' => $warnings];
     }
 
-    private function importRow(array $row): void
+    private function checkHeader(array $header): void
     {
-        $regionId = $this->findOrCreateByName('regions', $row['E'] ?? null);
-        $institutionId = $this->findOrCreateInstitution($row['B'] ?? null, $row['D'] ?? null, $row['K'] ?? null, $row['E'] ?? null);
-        $campusCityIds = $this->findOrCreateCampuses($institutionId, $regionId, $row['F'] ?? null);
-        $facultyId = $institutionId ? $this->findOrCreateFaculty($institutionId, $row['G'] ?? null) : null;
-        $degreeLevelId = $this->findOrCreateByName('degree_levels', $row['C'] ?? null);
-        $fieldOfStudyId = $this->findOrCreateByName('fields_of_study', $row['H'] ?? null);
-        $branchIds = $this->findOrCreateTawjihiBranches($row['L'] ?? null);
-        // Scholarships aren't linked to majors (they're awarded to students by
-        // admin, not tied to a specific major), but the catalog of scholarship
-        // *types* this institution offers is still worth importing.
-        $this->findOrCreateScholarships($row['O'] ?? null);
+        foreach (self::EXPECTED_HEADER as $column => $expected) {
+            $found = trim((string) ($header[$column] ?? ''));
+            if ($found !== $expected) {
+                throw new \RuntimeException("Unexpected header in column {$column}: expected \"{$expected}\", found \"{$found}\". Aborting so bad data isn't imported.");
+            }
+        }
+    }
 
-        if (! $institutionId) {
-            return;
+    // ---------------------------------------------------------------- parsing
+
+    /** One sheet row as the values to store. */
+    private function parseRow(array $row, ?string $degree): array
+    {
+        $branchCell = $row['L'] ?? null;
+        $priceCell = $row['M'] ?? null;
+        $hoursCell = $row['N'] ?? null;
+
+        // Some rows are shifted one column: M holds the branches and N the price.
+        if (! preg_match('/\d/', ArabicText::digits($priceCell)) && self::currency($hoursCell) !== null) {
+            $branchCell = self::clean($branchCell) ?? $priceCell;
+            $priceCell = $hoursCell;
+            $hoursCell = null;
         }
 
-        $this->setInstitutionCity($institutionId, $campusCityIds);
+        [$price, $currency] = self::price($priceCell);
+        $average = self::average($row['Q'] ?? null);
 
-        // A diploma and a bachelor's with the same name are different majors.
-        // NextStep's own majors (slug, no degree level) are bachelor's programs.
-        $name = trim($row['A']);
-        $isBachelor = $this->cleanText($row['C'] ?? null) === 'بكالوريوس';
-        $major = DB::first(
-            'SELECT `id`, `slug` FROM `majors` WHERE `name` = ?
-               AND (`degree_level_id` <=> ? OR (? AND `slug` IS NOT NULL AND `degree_level_id` IS NULL))
-             ORDER BY `slug` IS NULL LIMIT 1',
-            [$name, $degreeLevelId, (int) $isBachelor]
-        );
-        $price = $this->parseNumber($row['M'] ?? null);
-        $defaults = config('nextstep.import_fields')[$this->cleanText($row['H'] ?? null)] ?? null;
-        $majorValues = [
-            'degree_level_id' => $degreeLevelId,
-            'field_of_study_id' => $fieldOfStudyId,
-            'study_duration_text' => $this->duration($row['P'] ?? null),
-            'min_gpa_to_apply' => $this->parseNumber($row['R'] ?? null),
-            // NextStep's own fields, which the sheet doesn't have: derived so
-            // imported majors show and score properly in the guidance test.
-            'icon' => $defaults['icon'] ?? null,
-            'interests' => $defaults ? json_encode($defaults['interests']) : null,
-            'desires' => $defaults ? json_encode($defaults['desires']) : null,
-            'skills' => $defaults ? json_encode($defaults['skills']) : null,
-            'cost_level' => $this->costLevel($price),
-            'summary' => $this->summary($row),
+        return [
+            'name' => preg_replace('/\s+/u', ' ', self::clean($row['A'])),
+            'degree' => $degree,
+            'institution' => preg_replace('/\s+/u', ' ', self::clean($row['B'])),
+            'type' => self::clean($row['D'] ?? null),
+            'area' => str_contains((string) ($row['E'] ?? ''), 'غزة') ? 'gaza' : 'westbank',
+            'campus' => self::clean($row['F'] ?? null),
+            'faculty' => self::clean($row['G'] ?? null),
+            'category' => $this->category($row),
+            'branches' => self::branches($branchCell),
+            'price' => $price,
+            'currency' => $currency,
+            'hours' => self::hours($hoursCell),
+            'average' => $average,
+            'min_average' => self::average($row['R'] ?? null) ?? $average,
+            'duration' => self::duration($row['P'] ?? null),
+            'link' => self::url($row['J'] ?? null),
+            'website' => self::url($row['K'] ?? null) ?? self::url($row['J'] ?? null),
         ];
+    }
 
-        if ($major === null) {
-            $majorId = DB::insert('majors', ['name' => $name] + $majorValues);
-        } else {
-            // A major spans several sheet rows (one per university), so a row only
-            // fills fields that are still empty and never blanks a value another
-            // row (or NextStep, or an admin) set.
-            $majorId = $major['id'];
-            $current = DB::find('majors', $majorId);
-            $fill = array_filter($majorValues, fn ($value, $column) => $value !== null && $current[$column] === null, ARRAY_FILTER_USE_BOTH);
-            if ($fill) {
-                DB::update('majors', $majorId, $fill);
+    /** "بكالوريوس في الفلسفة" -> "بكالوريوس"; "دبلوم متوسط" stays. */
+    private function degree(?string $cell): ?string
+    {
+        $degree = self::clean(preg_replace('/\(.*?\)/u', '', (string) $cell));
+
+        return $degree !== null && str_starts_with($degree, self::BACHELOR) ? self::BACHELOR : $degree;
+    }
+
+    private static function isGraduate(string $degree): bool
+    {
+        foreach (self::GRADUATE_DEGREES as $graduate) {
+            if (str_contains($degree, $graduate)) {
+                return true;
             }
         }
 
-        // Branches add up across the major's rows, except that one university
-        // accepting every branch makes the major open to all (no rows).
-        // NextStep's own majors keep theirs.
-        if ($major === null || $major['slug'] === null) {
-            if ($branchIds === null) {
-                $this->openToAll[$majorId] = true;
-                DB::statement('DELETE FROM `major_tawjihi_branch` WHERE `major_id` = ?', [$majorId]);
-            }
-            foreach (isset($this->openToAll[$majorId]) ? [] : $branchIds as $branchId) {
-                DB::statement(
-                    'INSERT IGNORE INTO `major_tawjihi_branch` (`major_id`, `tawjihi_branch_id`, `created_at`, `updated_at`) VALUES (?, ?, ?, ?)',
-                    [$majorId, $branchId, DB::now(), DB::now()]
-                );
-            }
-        }
-
-        $offering = [
-            'faculty_id' => $facultyId,
-            'credit_hour_price' => $price,
-            'credit_hours' => $this->parseNumber($row['N'] ?? null),
-            'admission_average' => $this->parseNumber($row['Q'] ?? null),
-            'admission_link' => $this->cleanText($row['J'] ?? null),
-        ];
-        $offeringId = DB::value('SELECT `id` FROM `major_offerings` WHERE `major_id` = ? AND `institution_id` = ?', [$majorId, $institutionId]);
-        if ($offeringId) {
-            DB::update('major_offerings', $offeringId, $offering);
-        } else {
-            DB::insert('major_offerings', ['major_id' => $majorId, 'institution_id' => $institutionId] + $offering);
-        }
+        return false;
     }
 
-    /** "حوالي 4 سنوات (تقديري؛ ...)" -> "حوالي 4 سنوات": the note in brackets is for whoever compiled the sheet. */
-    private function duration(?string $cell): ?string
+    /** The first config nextstep.import_categories rule matching the field (H), else the classification (I), else the name (A). */
+    private function category(array $row): string
     {
-        return $this->cleanText(preg_replace('/\s*\(.*$/u', '', (string) $cell));
-    }
-
-    private function costLevel(?float $pricePerHour): ?string
-    {
-        if ($pricePerHour === null) {
-            return null;
-        }
-        $levels = config('nextstep.import_cost_levels');
-
-        return $pricePerHour <= $levels['low'] ? 'low' : ($pricePerHour <= $levels['medium'] ? 'medium' : 'high');
-    }
-
-    /** e.g. "بكالوريوس · العلوم التطبيقية · 129 ساعة معتمدة" */
-    private function summary(array $row): ?string
-    {
-        $hours = $this->parseNumber($row['N'] ?? null);
-        $parts = array_filter([
-            $this->cleanText($row['C'] ?? null),
-            $this->cleanText($row['G'] ?? null),
-            $hours ? (int) $hours . ' ساعة معتمدة' : null,
-        ]);
-
-        return $parts ? implode(' · ', $parts) : null;
-    }
-
-    /** A university's city (shown on its NextStep card) defaults to its first campus's. */
-    private function setInstitutionCity(int $institutionId, array $cityIds): void
-    {
-        if ($cityIds) {
-            DB::statement('UPDATE `institutions` SET `city_id` = ? WHERE `id` = ? AND `city_id` IS NULL', [$cityIds[0], $institutionId]);
-        }
-    }
-
-    private function firstOrCreate(string $table, array $where, array $extra = []): int
-    {
-        return DB::firstOrCreate($table, $where, $extra);
-    }
-
-    private function findOrCreateByName(string $table, ?string $name): ?int
-    {
-        $name = $this->cleanText($name);
-
-        return $name === null ? null : $this->firstOrCreate($table, ['name' => $name]);
-    }
-
-    /** $region is the sheet's region cell; it decides the West Bank / Gaza filter on the universities page. */
-    private function findOrCreateInstitution(?string $name, ?string $type, ?string $website, ?string $region): ?int
-    {
-        $name = $this->cleanText($name);
-        if ($name === null) {
-            return null;
-        }
-
-        // The sheet and NextStep punctuate names differently ("التقنية / خضوري"
-        // vs "التقنية – خضوري"), so compare without punctuation and spacing.
-        $key = self::nameKey($name);
-        foreach (DB::select('SELECT `id`, `name` FROM `institutions`') as $institution) {
-            if (self::nameKey($institution['name']) === $key) {
-                return (int) $institution['id'];
+        foreach (['H', 'I', 'A'] as $column) {
+            $words = ArabicText::words($row[$column] ?? null);
+            foreach (config('nextstep.import_categories') as [$category, $keywords]) {
+                if (ArabicText::anyWordStartsWith($words, $keywords)) {
+                    return $category;
+                }
             }
         }
 
-        return DB::insert('institutions', [
-            'name' => $name,
-            'institution_type' => $this->cleanText($type),
-            'official_website' => $this->cleanText($website),
-            'area' => str_contains((string) $region, 'غزة') ? 'gaza' : 'westbank',
-        ]);
-    }
-
-    private static function nameKey(string $name): string
-    {
-        return preg_replace('/[\s\/\-–—_.,،]+/u', '', $name);
-    }
-
-    private function findOrCreateFaculty(int $institutionId, ?string $name): ?int
-    {
-        $name = $this->cleanText($name);
-
-        return $name === null ? null : $this->firstOrCreate('faculties', ['institution_id' => $institutionId, 'name' => $name]);
+        return self::OTHER_CATEGORY;
     }
 
     /**
-     * The city column sometimes lists more than one branch, e.g. "طولكرم / رام الله".
-     * One campus is created per city.
+     * @return string[]|null branch codes; null when every branch is accepted,
+     *                       [] when the cell names none (nothing known)
+     */
+    private static function branches(?string $cell): ?array
+    {
+        $text = ArabicText::normalize($cell);
+        foreach (self::ALL_BRANCHES as $phrase) {
+            if (str_contains($text, $phrase)) {
+                return null;
+            }
+        }
+
+        $words = ArabicText::words($cell);
+
+        return array_keys(array_filter(self::BRANCH_WORDS, fn (array $keywords) => ArabicText::anyWordStartsWith($words, $keywords)));
+    }
+
+    /**
+     * "220 شيكل", "دينار 35", "24.3" (no currency: dinars, as the universities
+     * that leave it out charge in dinars) -> [amount, 'ILS' | 'JOD']. Text such
+     * as "غير منشور", "مجانية" or a price only in dollars gives [null, null].
+     */
+    private static function price(?string $cell): array
+    {
+        $text = trim(preg_replace('/\(.*?\)/u', '', ArabicText::digits($cell)));
+        if ($text === '' || preg_match('/غير|لا يوجد|مجان|رمزي|مكفول|مقطوع/u', $text)) {
+            return [null, null];
+        }
+        $currency = self::currency($text);
+        if ($currency === null && preg_match('/دولار|\$/u', $text)) {
+            return [null, null];
+        }
+        if (! preg_match('/\d+(?:\.\d+)?/', str_replace(',', '', $text), $match) || (float) $match[0] <= 0) {
+            return [null, null];
+        }
+
+        return [(float) $match[0], $currency ?? 'JOD'];
+    }
+
+    private static function currency(?string $text): ?string
+    {
+        return match (true) {
+            (bool) preg_match('/شيكل|₪/u', (string) $text) => 'ILS',
+            (bool) preg_match('/دينا|دنان/u', (string) $text) => 'JOD',
+            default => null,
+        };
+    }
+
+    /** "132", "72 ساعة", "120 - 130" (the lower bound). A number outside 10-300 (e.g. a year) is ignored. */
+    private static function hours(?string $cell): ?int
+    {
+        if (! preg_match('/\d+/', ArabicText::digits($cell), $match)) {
+            return null;
+        }
+
+        return $match[0] >= 10 && $match[0] <= 300 ? (int) $match[0] : null;
+    }
+
+    /** The lowest tawjihi average in the cell: "70 80" -> 70. Numbers outside 40-100 (years, typos) are ignored. */
+    private static function average(?string $cell): ?float
+    {
+        preg_match_all('/\d+(?:\.\d+)?/', ArabicText::digits($cell), $matches);
+        $averages = array_filter(array_map('floatval', $matches[0]), fn (float $n) => $n >= 40 && $n <= 100);
+
+        return $averages ? min($averages) : null;
+    }
+
+    /** "حوالي 4سنوات (تقديري؛ …)" -> "حوالي 4 سنوات": notes in brackets or after "؛" are for whoever compiled the sheet. */
+    private static function duration(?string $cell): ?string
+    {
+        $text = preg_replace('/\(.*?\)/u', '', ArabicText::digits($cell));
+        $text = preg_replace('/\s*(?:؛|كمدة).*$/su', '', $text);
+        $text = preg_replace('/(?<=\p{Arabic})(?=\d)|(?<=\d)(?=\p{Arabic})/u', ' ', $text);
+        $text = self::clean($text);
+
+        return $text !== null && mb_strlen($text) <= 40 && ! str_contains($text, 'غير') ? $text : null;
+    }
+
+    private static function url(?string $cell): ?string
+    {
+        $url = self::clean($cell);
+
+        return $url !== null && preg_match('#^https?://\S+$#i', $url) && strlen($url) <= 255 ? $url : null;
+    }
+
+    // ----------------------------------------------------------------- cities
+
+    /** NextStep's cities, then every village (so "حرم أبو ديس" finds القدس through the village أبو ديس). */
+    private function loadPlaces(): void
+    {
+        $names = config('nextstep.cities');
+        foreach (DB::select('SELECT `id`, `name` FROM `cities` WHERE `name` IN (' . DB::placeholders($names) . ') ORDER BY `id` DESC', $names) as $city) {
+            $this->cities[(int) $city['id']] = $city['name'];
+        }
+        foreach ($this->cities as $id => $name) {
+            $this->places[] = [$name, $id];
+        }
+        foreach (DB::select('SELECT `name`, `city_id` FROM `villages` ORDER BY `id`') as $village) {
+            if (isset($this->cities[(int) $village['city_id']])) {
+                // "مخيم العروب" is also written as just "العروب".
+                foreach (array_unique([$village['name'], preg_replace('/^مخيم\s+/u', '', $village['name'])]) as $name) {
+                    $this->places[] = [$name, (int) $village['city_id']];
+                }
+            }
+        }
+    }
+
+    /**
+     * The cities named in a campus cell such as "طولكرم / رام الله" or
+     * "حرم أبو ديس (كلية القدس المهنية)": one per "/"-separated part.
      *
-     * @return int[] the campuses' city ids
+     * @return int[] city ids
      */
-    private function findOrCreateCampuses(?int $institutionId, ?int $regionId, ?string $cityCell): array
+    private function campusCities(?string $cell): array
     {
-        if (! $institutionId) {
-            return [];
-        }
-
-        // "جميع المقرات" (all campuses) names no city; "رام الله (إناث فقط)" -> "رام الله".
-        $cityNames = array_map(fn ($name) => trim(preg_replace('/\(.*?\)/u', '', $name)), explode('/', (string) $cityCell));
-        $cityNames = array_unique(array_filter($cityNames, fn ($name) => $name !== '' && ! str_contains($name, 'جميع')));
-        if (! $cityNames) {
-            return [];
-        }
-
-        $regionId ??= $this->firstOrCreate('regions', ['name' => 'غير محدد']);
-
-        return array_map(function (string $cityName) use ($institutionId, $regionId) {
-            // A city NextStep already knows (in any region) is reused rather than duplicated.
-            $cityId = DB::value('SELECT `id` FROM `cities` WHERE `name` = ? LIMIT 1', [$cityName])
-                ?? $this->firstOrCreate('cities', ['region_id' => $regionId, 'name' => $cityName]);
-            $this->firstOrCreate('campuses', ['institution_id' => $institutionId, 'city_id' => $cityId]);
-
-            return (int) $cityId;
-        }, array_values($cityNames));
-    }
-
-    /**
-     * "جميع فروع الثانوية العامة" (any branch accepted) returns null: the major
-     * is then stored with no branches, which the catalog treats as open to
-     * every tawjihi branch. An empty cell returns [] (nothing to add).
-     *
-     * @return int[]|null tawjihi branch ids, or null for "all branches"
-     */
-    private function findOrCreateTawjihiBranches(?string $cell): ?array
-    {
-        $cell = $this->cleanText($cell);
-        if ($cell === null) {
-            return [];
-        }
-        if (str_contains($cell, 'جميع')) {
-            return null;
-        }
-
-        // Drop trailing notes like "+ امتحان اللياقة" or "(...)". Best-effort parse.
-        $listPart = preg_split('/[+(]/u', $cell)[0];
-
-        // Split on Arabic/Latin commas, and on a "و" ("and") glued directly onto
-        // "ال" ("the"), e.g. "العلمي والصناعي والزراعي" -> العلمي / الصناعي / الزراعي.
-        $names = array_map(fn ($name) => trim(str_replace('فقط', '', $name)), preg_split('/[،,]|\sو(?=ال)/u', $listPart));
-        $names = array_unique(array_filter($names));
-
-        return array_values(array_filter(array_map(fn (string $name) => $this->branchId($name), array_values($names))));
-    }
-
-    /**
-     * The id of an existing branch, or null for text that isn't one (e.g.
-     * "طلبة البكالوريوس باستثناء طلبة التربية"), which would otherwise show up
-     * as a bogus option in the guidance test. The sheet writes branches with
-     * the article ("العلمي"), NextStep without ("علمي"); both match.
-     */
-    private function branchId(string $name): ?int
-    {
-        $bare = preg_replace('/^(و?ال)/u', '', $name);
-        $id = DB::value('SELECT `id` FROM `tawjihi_branches` WHERE `name` IN (?, ?, ?) ORDER BY `code` IS NULL LIMIT 1', [$name, $bare, 'ال' . $bare]);
-
-        return $id ? (int) $id : null;
-    }
-
-    /**
-     * The scholarships cell is free text like "2026-2027: أبناء الشهيد 100%؛ الأوائل
-     * 100%؛ ...". It's split into one scholarship per ؛-separated clause, pulling
-     * out a discount percentage where present.
-     */
-    private function findOrCreateScholarships(?string $cell): void
-    {
-        $cell = $this->cleanText($cell);
-        if ($cell === null) {
-            return;
-        }
-
-        // Strip a leading "YYYY-YYYY: " academic-year label if present.
-        $cell = preg_replace('/^\d{4}-\d{4}:\s*/u', '', $cell);
-
-        foreach (array_filter(array_map('trim', explode('؛', $cell))) as $clause) {
-            $discount = null;
-            if (preg_match('/(\d+)\s*%/u', $clause, $m)) {
-                $discount = (float) $m[1];
+        $ids = [];
+        foreach (explode('/', (string) $cell) as $part) {
+            if (str_contains($part, 'جميع')) {
+                continue; // "جميع المقرات": all campuses, no city
             }
-
-            $name = mb_strwidth($clause, 'UTF-8') <= 250 ? $clause : rtrim(mb_strimwidth($clause, 0, 250, '', 'UTF-8'));
-
-            $this->firstOrCreate('scholarships', ['name' => $name], ['description' => $clause, 'discount_percentage' => $discount]);
+            $id = $this->placeCity($part);
+            if ($id !== null) {
+                $ids[] = $id;
+            }
         }
+
+        return array_values(array_unique($ids));
     }
 
-    private function parseNumber(mixed $value): ?float
+    /** config nextstep.import_institution_cities: for institutions whose rows name no city. */
+    private function knownCity(string $institution): ?int
     {
-        if ($value === null || $value === '') {
-            return null;
-        }
-
-        if (is_numeric($value)) {
-            return (float) $value;
-        }
-
-        // Pull the first number out of strings like "حوالي 4 سنوات".
-        if (preg_match('/\d+(\.\d+)?/', (string) $value, $m)) {
-            return (float) $m[0];
+        foreach (config('nextstep.import_institution_cities') as $namePart => $city) {
+            if (ArabicText::containsPhrase($institution, $namePart)) {
+                return array_search($city, $this->cities, true) ?: null;
+            }
         }
 
         return null;
     }
 
-    private function cleanText(mixed $value): ?string
+    private function placeCity(string $text): ?int
+    {
+        foreach ($this->places as [$name, $cityId]) {
+            if (ArabicText::containsPhrase($text, $name)) {
+                return $cityId;
+            }
+        }
+
+        return null;
+    }
+
+    // ----------------------------------------------------------------- saving
+
+    /**
+     * Updates the institutions in the file (matched by name), adds the new
+     * ones, deletes the rest, and adds their campuses and faculties.
+     *
+     * @return array<string, int> institution id by the name in the file
+     */
+    private function saveInstitutions(array $rows, array &$warnings): array
+    {
+        $institutions = [];
+        foreach ($rows as $row) {
+            $institution = &$institutions[$row['institution']];
+            $institution['type'] ??= $row['type'];
+            $institution['website'] ??= $row['website'];
+            $institution['area'] ??= $row['area'];
+            foreach ($this->campusCities($row['campus']) as $cityId) {
+                $institution['cities'][$cityId] = ($institution['cities'][$cityId] ?? 0) + 1;
+            }
+            unset($institution);
+        }
+
+        // Match first and delete what's left, so a NextStep slug an unmatched row holds is free again.
+        $existing = DB::select('SELECT `id`, `name`, `slug` FROM `institutions` ORDER BY `slug` IS NULL, `id`');
+        $matched = [];
+        foreach (array_keys($institutions) as $name) {
+            foreach ($existing as $row) {
+                if (! in_array((int) $row['id'], $matched, true) && self::sameInstitution($name, $row['name'])) {
+                    $matched[$name] = (int) $row['id'];
+
+                    break;
+                }
+            }
+        }
+        foreach ($existing as $row) {
+            if (! in_array((int) $row['id'], $matched, true)) {
+                DB::delete('institutions', (int) $row['id']);
+            }
+        }
+
+        $ids = [];
+        foreach ($institutions as $name => $info) {
+            $seed = $this->seedUniversity($name);
+            $cities = $info['cities'] ?? [];
+            arsort($cities);
+            $cityId = array_key_first($cities)
+                ?? $this->placeCity($name)
+                ?? $this->knownCity($name)
+                ?? ($seed ? array_search($seed['city'], $this->cities, true) ?: null : null);
+            if ($cityId === null) {
+                $warnings[] = "{$name}: no city found, so the transport estimate can't include it.";
+            }
+
+            $values = [
+                'name' => $name,
+                'institution_type' => $info['type'] ?? $seed['type'] ?? null,
+                'official_website' => $info['website'] ?? $seed['website'] ?? null,
+                'area' => $info['area'],
+                'city_id' => $cityId,
+                'founded' => $seed['founded'] ?? null,
+                'summary' => $seed['summary'] ?? null,
+                'strengths' => $seed ? json_encode($seed['strengths'], JSON_UNESCAPED_UNICODE) : null,
+            ];
+            if (isset($matched[$name])) {
+                $id = $matched[$name];
+                DB::update('institutions', $id, $values + ($seed ? ['slug' => $seed['id']] : []));
+            } else {
+                $id = DB::insert('institutions', $values + ['slug' => $seed['id'] ?? null]);
+            }
+            $ids[$name] = $id;
+
+            foreach (array_keys($cities) as $campusCityId) {
+                DB::insert('campuses', ['institution_id' => $id, 'city_id' => $campusCityId]);
+            }
+        }
+
+        return $ids;
+    }
+
+    /** The NextStep university with this name, if there is one. */
+    private function seedUniversity(string $name): ?array
+    {
+        foreach ($this->seed['universities'] as $university) {
+            if (self::sameInstitution($name, $university['name'])) {
+                return $university;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether two spellings name the same institution: "جامعة بوليتكنيك
+     * فلسطين – الخليل" and "جامعة بوليتكنك فلسطين" do, "جامعة القدس" and
+     * "جامعة القدس المفتوحة" don't, nor do "جامعة فلسطين الأهلية" and
+     * "جامعة فلسطين التقنية". Compared with and without a " – city" suffix,
+     * ignoring spacing and punctuation, allowing two letters of difference.
+     */
+    private static function sameInstitution(string $a, string $b): bool
+    {
+        foreach (self::nameKeys($a) as $keyA) {
+            foreach (self::nameKeys($b) as $keyB) {
+                if ($keyA === $keyB || (min(strlen($keyA), strlen($keyB)) >= 8 && levenshtein($keyA, $keyB) <= 2)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The name without spacing or punctuation, one byte per letter (in the
+     * Arabic single-byte charset) so levenshtein() counts letters, not bytes.
+     */
+    private static function nameKeys(string $name): array
+    {
+        $key = fn (string $text) => mb_convert_encoding(preg_replace('/[^\p{L}\p{N}]+/u', '', ArabicText::normalize($text)), 'ISO-8859-6', 'UTF-8');
+
+        return array_unique([$key($name), $key(preg_replace('/\s+[–—-]\s+.*$/u', '', $name))]);
+    }
+
+    /**
+     * One major per name and degree, with an offering at each institution
+     * that teaches it.
+     *
+     * @param array<string, int> $institutionIds
+     * @return int offerings added
+     */
+    private function saveMajors(array $rows, array $institutionIds): int
+    {
+        $groups = [];
+        foreach ($rows as $row) {
+            $groups[ArabicText::normalize($row['name']) . '|' . $row['degree']][] = $row;
+        }
+
+        $seedMajors = [];
+        foreach ($this->seed['majors'] as $major) {
+            $seedMajors[ArabicText::normalize($major['name'])] = $major;
+        }
+        $branchIds = array_column(DB::select('SELECT `id`, `code` FROM `tawjihi_branches` WHERE `code` IS NOT NULL'), 'id', 'code');
+
+        $used = [];
+        $offerings = 0;
+        foreach ($groups as $group) {
+            $first = $group[0];
+            $degreeId = $first['degree'] === null ? null : DB::firstOrCreate('degree_levels', ['name' => $first['degree']]);
+            $isBachelor = $first['degree'] === null || $first['degree'] === self::BACHELOR;
+            $seed = $isBachelor ? $seedMajors[ArabicText::normalize($first['name'])] ?? null : null;
+            $defaults = config('nextstep.import_fields')[$first['category']] ?? null;
+
+            $prices = array_filter(array_map(fn (array $row) => self::priceInDinars($row), $group));
+            $averages = array_filter(array_column($group, 'min_average'));
+            $durations = array_filter(array_column($group, 'duration'));
+            $institutionCount = count(array_unique(array_column($group, 'institution')));
+
+            $values = [
+                'name' => $first['name'],
+                'degree_level_id' => $degreeId,
+                'field_of_study_id' => DB::firstOrCreate('fields_of_study', ['name' => $first['category']]),
+                'icon' => $seed['icon'] ?? $defaults['icon'] ?? null,
+                'summary' => $seed['summary'] ?? self::summary($first['degree'], $institutionCount),
+                'study_duration_text' => reset($durations) ?: ($seed['duration'] ?? null),
+                'min_gpa_to_apply' => $averages ? min($averages) : ($seed['minGpa'] ?? null),
+                'cost_level' => $prices ? self::costLevel(min($prices)) : ($seed['cost'] ?? null),
+                'careers' => $seed ? json_encode($seed['careers'], JSON_UNESCAPED_UNICODE) : null,
+                'interests' => json_encode($seed['interests'] ?? $defaults['interests'] ?? []),
+                'desires' => json_encode($seed['desires'] ?? $defaults['desires'] ?? []),
+                'skills' => json_encode($seed['skills'] ?? $defaults['skills'] ?? []),
+            ];
+
+            // NextStep's majors were stored without a degree; they're bachelor's.
+            $existing = DB::select(
+                'SELECT `id` FROM `majors` WHERE `name` = ? AND (`degree_level_id` <=> ? OR (? AND `degree_level_id` IS NULL))
+                 ORDER BY `slug` IS NULL, `id`',
+                [$first['name'], $degreeId, (int) $isBachelor]
+            );
+            $majorId = null;
+            foreach ($existing as $row) {
+                if (! isset($used[$row['id']])) {
+                    $majorId = (int) $row['id'];
+
+                    break;
+                }
+            }
+            if ($majorId === null) {
+                $majorId = DB::insert('majors', $values);
+            } else {
+                DB::update('majors', $majorId, $values);
+            }
+            $used[$majorId] = true;
+
+            // One university accepting every branch makes the major open to all (no rows).
+            $branches = in_array(null, array_column($group, 'branches'), true)
+                ? []
+                : array_unique(array_merge(...array_column($group, 'branches')));
+            foreach ($branches as $code) {
+                if (isset($branchIds[$code])) {
+                    DB::insert('major_tawjihi_branch', ['major_id' => $majorId, 'tawjihi_branch_id' => $branchIds[$code]]);
+                }
+            }
+
+            $offered = [];
+            foreach ($group as $row) {
+                $institutionId = $institutionIds[$row['institution']];
+                if (isset($offered[$institutionId])) {
+                    continue; // the same major listed twice at one institution: the first row wins
+                }
+                $offered[$institutionId] = true;
+                DB::insert('major_offerings', [
+                    'major_id' => $majorId,
+                    'institution_id' => $institutionId,
+                    'faculty_id' => $row['faculty'] === null ? null : DB::firstOrCreate('faculties', ['institution_id' => $institutionId, 'name' => $row['faculty']]),
+                    'credit_hour_price' => $row['price'],
+                    'price_currency' => $row['currency'] ?? 'JOD',
+                    'credit_hours' => $row['hours'],
+                    'admission_average' => $row['average'] ?? $row['min_average'],
+                    'admission_link' => $row['link'],
+                ]);
+                $offerings++;
+            }
+        }
+
+        return $offerings;
+    }
+
+    private static function priceInDinars(array $row): ?float
+    {
+        if ($row['price'] === null) {
+            return null;
+        }
+
+        return $row['currency'] === 'ILS' ? $row['price'] / config('nextstep.ils_per_jod') : $row['price'];
+    }
+
+    private static function costLevel(float $dinarsPerHour): string
+    {
+        $levels = config('nextstep.import_cost_levels');
+
+        return $dinarsPerHour <= $levels['low'] ? 'low' : ($dinarsPerHour <= $levels['medium'] ? 'medium' : 'high');
+    }
+
+    /** e.g. "بكالوريوس · متاح في 5 مؤسسات تعليمية" */
+    private static function summary(?string $degree, int $institutions): string
+    {
+        $where = match (true) {
+            $institutions === 1 => 'مؤسسة تعليمية واحدة',
+            $institutions === 2 => 'مؤسستين تعليميتين',
+            $institutions <= 10 => "{$institutions} مؤسسات تعليمية",
+            default => "{$institutions} مؤسسة تعليمية",
+        };
+
+        return ($degree ?? self::BACHELOR) . " · متاح في {$where}";
+    }
+
+    /**
+     * Majors no institution offers any more, and the study fields, degree
+     * levels, branch notes ("طلبة البكالوريوس باستثناء…", left by an older
+     * import) and cities nothing uses.
+     */
+    private function removeUnused(): void
+    {
+        DB::statement('DELETE FROM `majors` WHERE `id` NOT IN (SELECT `major_id` FROM `major_offerings`)');
+        DB::statement('DELETE FROM `fields_of_study` WHERE `id` NOT IN (SELECT `field_of_study_id` FROM `majors` WHERE `field_of_study_id` IS NOT NULL)');
+        DB::statement('DELETE FROM `degree_levels` WHERE `id` NOT IN (SELECT `degree_level_id` FROM `majors` WHERE `degree_level_id` IS NOT NULL)');
+        DB::statement('DELETE FROM `tawjihi_branches` WHERE `code` IS NULL');
+
+        $keep = config('nextstep.cities');
+        DB::statement(
+            'DELETE FROM `cities` WHERE `name` NOT IN (' . DB::placeholders($keep) . ')
+               AND `id` NOT IN (SELECT `city_id` FROM `institutions` WHERE `city_id` IS NOT NULL)
+               AND `id` NOT IN (SELECT `city_id` FROM `campuses`)
+               AND `id` NOT IN (SELECT `city_id` FROM `villages`)',
+            $keep
+        );
+    }
+
+    private static function clean(mixed $value): ?string
     {
         // Drop any invalid UTF-8 so one bad cell can't break the generated /js/data.js.
         $value = trim(mb_convert_encoding((string) $value, 'UTF-8', 'UTF-8'));

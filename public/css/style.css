@@ -881,6 +881,79 @@
     color: var(--ink-soft);
     font-size: 0.8rem;
   }
+
+  /* Stars on a real student's feedback card (js/home-feedback.js) */
+  .testimonial-stars {
+    color: var(--orange);
+    font-size: 1.15rem;
+    letter-spacing: 2px;
+    line-height: 1;
+  }
+
+  /* ==================== Feedback form (profile.html) ==================== */
+
+  .feedback-card {
+    margin-top: 20px;
+  }
+
+  .star-input {
+    display: flex;
+    gap: 4px;
+    margin: 6px 0 12px;
+  }
+
+  .star-input button {
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    color: var(--line);
+    font-size: 2rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: color 0.15s, transform 0.15s;
+  }
+
+  .star-input button:hover {
+    transform: scale(1.12);
+  }
+
+  .star-input button.on {
+    color: var(--orange);
+  }
+
+  .feedback-card textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    resize: vertical;
+    font: inherit;
+    color: var(--ink);
+    background: var(--white);
+  }
+
+  .feedback-card textarea:focus {
+    outline: none;
+    border-color: var(--blue);
+  }
+
+  .feedback-count {
+    margin-top: 4px;
+    color: var(--ink-soft);
+    font-size: 0.8rem;
+    text-align: left;
+  }
+
+  .feedback-status {
+    min-height: 1.4em;
+    margin: 6px 0 0;
+    color: var(--teal);
+    font-size: 0.9rem;
+  }
+
+  .feedback-status.error {
+    color: #c0392b;
+  }
   
   /* ==================== Inner Pages & Filters ==================== */
   

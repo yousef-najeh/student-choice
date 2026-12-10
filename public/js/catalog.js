@@ -6,7 +6,7 @@ function offeringDetails(major, university) {
   if (!o) return "";
 
   const parts = [];
-  if (o.price !== null) parts.push("سعر الساعة " + o.price + " د.أ");
+  if (o.price !== null) parts.push("سعر الساعة " + o.price + (o.currency === "ILS" ? " شيكل" : " دينار"));
   if (o.hours !== null) parts.push(o.hours + " ساعة معتمدة");
   if (o.admissionAverage !== null) parts.push("معدل القبول " + o.admissionAverage);
   let html = parts.length ? "<br><span class='muted'>" + parts.join(" · ") + "</span>" : "";

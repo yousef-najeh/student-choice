@@ -155,6 +155,7 @@ final class NextStepCatalog
             'offerings' => array_map(fn (array $o) => [
                 'university' => $o['institution_id'],
                 'price' => to_float($o['credit_hour_price']),
+                'currency' => $o['price_currency'],
                 'hours' => $o['credit_hours'],
                 'admissionAverage' => to_float($o['admission_average']),
                 'link' => $o['admission_link'],

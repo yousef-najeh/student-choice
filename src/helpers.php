@@ -48,6 +48,12 @@ function url(string $path = ''): string
     return $root . '/' . ltrim($path, '/');
 }
 
+/** "ليان أحمد" -> "ليان": what the public home page shows of a student's name. */
+function first_name(string $name): string
+{
+    return preg_split('/\s+/u', trim($name))[0] ?? '';
+}
+
 /**
  * Database timestamp ("2026-10-29 12:00:00", stored in UTC) to the ISO-8601
  * form the API returns ("2026-10-29T12:00:00.000000Z").

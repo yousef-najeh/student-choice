@@ -73,7 +73,7 @@ final class ChatController
         }
 
         // The instructions plus the public catalog, read fresh so admin edits show up right away.
-        $system = self::SYSTEM_PROMPT . "\n\n# The site's data (from its database)\n\n" . ChatCatalog::text();
+        $system = self::SYSTEM_PROMPT . "\n\n# The site's data (from its database)\n\n" . ChatCatalog::text(array_column(array_filter($messages, fn (array $m) => $m['role'] === 'user'), 'content'));
 
         $reply = $gemini['api_key']
             ? $this->askGemini($gemini, $system, $messages)

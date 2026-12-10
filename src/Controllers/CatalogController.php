@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Catalog\NextStepCatalog;
+use App\Core\DB;
 use App\Core\Request;
 use App\Core\Response;
 use App\Repositories\MajorRepository;
@@ -42,6 +43,15 @@ final class CatalogController
     public function major(Request $request, int $id): array
     {
         return NextStepCatalog::major(MajorRepository::findOrFail($id));
+    }
+
+    /** How many universities and colleges, and majors, the catalog has (the home page shows them). */
+    public function stats(Request $request): array
+    {
+        return [
+            'universities' => (int) DB::value('SELECT COUNT(*) FROM `institutions`'),
+            'majors' => (int) DB::value('SELECT COUNT(*) FROM `majors`'),
+        ];
     }
 
     /** Every university, in the same shape as UNIVERSITIES in data.js. */

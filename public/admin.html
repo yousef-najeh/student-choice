@@ -43,6 +43,7 @@
           <button type="button" data-tab="transport">المواصلات</button>
           <button type="button" data-tab="scholarships">المنح</button>
           <button type="button" data-tab="students">الطلاب</button>
+          <button type="button" data-tab="feedback">الآراء</button>
         </div>
       </section>
 
@@ -378,6 +379,23 @@
         </table>
       </div>
       <div class="admin-pager" id="studentPager"></div>
+    </section>
+
+    <section class="section admin-section" id="tab-feedback" style="display: none">
+      <div class="wizard-card">
+        <h2>آراء الطلاب</h2>
+        <p class="muted">
+          يظهر كل رأي في الصفحة الرئيسية فور إرساله إذا كان تقييمه 4 أو 5 نجوم (أعلى 6، باسم الطالب الأول فقط).
+          اضغط "إخفاء" لإزالة رأي من الصفحة الرئيسية دون حذفه.
+        </p>
+      </div>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead><tr><th>الطالب</th><th>التقييم</th><th>الرأي</th><th>التاريخ</th><th>الحالة</th><th></th></tr></thead>
+          <tbody id="feedbackRows"></tbody>
+        </table>
+      </div>
+      <div class="admin-pager" id="feedbackPager"></div>
     </section>
 
     </main>

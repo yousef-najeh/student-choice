@@ -1,18 +1,5 @@
 {
-  "_note": "MOCK DATA. Village distance levels and city-to-city fares are placeholders until real ones are collected. Loaded by src/Setup/TransportSeeder.php only into empty tables.",
-  "villages": {
-    "رام الله": [["بيتونيا", "close"], ["بيرزيت", "medium"], ["دير دبوان", "medium"], ["سلواد", "far"]],
-    "القدس": [["العيزرية", "close"], ["أبو ديس", "close"], ["عناتا", "medium"], ["بدو", "far"]],
-    "نابلس": [["عصيرة الشمالية", "close"], ["حوارة", "medium"], ["بيت فوريك", "medium"], ["سبسطية", "far"]],
-    "الخليل": [["حلحول", "close"], ["دورا", "medium"], ["بيت أمر", "medium"], ["يطا", "far"]],
-    "بيت لحم": [["بيت جالا", "close"], ["بيت ساحور", "close"], ["الخضر", "medium"], ["تقوع", "far"]],
-    "جنين": [["برقين", "close"], ["قباطية", "medium"], ["يعبد", "far"], ["عرابة", "far"]],
-    "طولكرم": [["دير الغصون", "close"], ["عنبتا", "medium"], ["بلعا", "medium"], ["قفين", "far"]],
-    "قلقيلية": [["حبلة", "close"], ["عزون", "medium"], ["كفر ثلث", "far"]],
-    "سلفيت": [["كفل حارس", "close"], ["بديا", "medium"], ["دير استيا", "far"]],
-    "طوباس": [["عقابا", "close"], ["تياسير", "close"], ["طمون", "medium"]],
-    "أريحا": [["النويعمة", "close"], ["العوجا", "medium"], ["الجفتلك", "far"]]
-  },
+  "_note": "MOCK DATA. City-to-city fares are placeholders until real ones are collected. Loaded by src/Setup/TransportSeeder.php only into an empty table. Villages come from database/villages.xlsx.",
   "routes": [
     ["نابلس", "طولكرم", 8], ["نابلس", "جنين", 12], ["نابلس", "رام الله", 10], ["نابلس", "الخليل", 15], ["نابلس", "بيت لحم", 14],
     ["طولكرم", "جنين", 10], ["طولكرم", "رام الله", 12], ["طولكرم", "الخليل", 18], ["طولكرم", "بيت لحم", 16],

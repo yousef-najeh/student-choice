@@ -24,35 +24,35 @@ PHP and MySQL.
 1. Start **MySQL** from the XAMPP control panel.
 2. Copy `.env.example` to `.env`. The defaults (`root`, no password,
    database `student_choice`) match XAMPP; change them if yours differ.
-3. Create the database, tables, NextStep's catalog, mock transport data, and
-   the admin account:
+3. Create the database, tables, the catalog (universities and colleges,
+   majors, villages) and the admin account:
 
    ```
    php bin/setup.php
    ```
 
-   It's safe to run again: it only adds what's missing and never overwrites
-   what an admin has edited. On a database from an earlier version of this
-   project it upgrades the tables in place and keeps the data.
-4. Optional: import Kadoorie's detailed catalog (prices, credit hours,
-   admission averages) from the bundled spreadsheet:
+   On a new database this also imports the catalog from the two spreadsheets
+   in `database/`: `majors.xlsx` (each major at each university or college,
+   with prices, credit hours and admission averages) and `villages.xlsx` (the
+   villages around each city, for the transport estimate). It's safe to run
+   again; on a database from an earlier version of this project it upgrades
+   the tables in place and keeps the data.
+4. To load the spreadsheets again on a database that already has a catalog
+   (after editing them, or on a copy of the project set up before they were
+   added):
 
    ```
-   php bin/import-majors.php
+   php bin/import-catalog.php
    ```
 
-   Majors it adds get their icon, desire types and skills from their study
-   field (`config/nextstep.php`), which an admin can change afterwards.
-5. Optional: import your own villages for the transport estimate from a
-   spreadsheet with the columns القرية, المدينة, المسافة (قريبة / متوسطة /
-   بعيدة) and an optional السعر:
-
-   ```
-   php bin/import-villages.php path/to/villages.xlsx
-   ```
-
-   Setup already loads mock villages and city-to-city fares; both can be
-   edited in the admin panel's "المواصلات" tab.
+   This **replaces** the universities, majors and villages with what's in the
+   files: anything not in them is removed, and admin-panel edits to them are
+   overwritten. Students, their results and feedback are kept. Other files
+   can be given with `--majors=path.xlsx --villages=path.xlsx`. Rows the
+   import can't use (graduate degrees, villages marked with ؟) are listed at
+   the end.
+5. City-to-city fares start as placeholders (`database/transport-seed.json`);
+   correct them in the admin panel's "المواصلات" tab.
 6. Optional: turn on the chat assistant (the round button in the corner of
    the student pages). Put one AI key in `.env`, either a Google Gemini key
    from <https://aistudio.google.com> (has a free tier) or an Anthropic
@@ -126,12 +126,12 @@ src/
   Catalog/         builds the catalog in NextStep's data.js format
   Repositories/    queries that load rows together with their related rows
   Resources/       turn rows into the JSON the admin API returns
-  Setup/           schema upgrades, the NextStep catalog seeder and the transport seeder (used by bin/setup.php)
-  Import/          .xlsx reader, the Kadoorie catalog importer and the villages importer
+  Setup/           schema upgrades, and the seeders for tawjihi branches, cities and city fares (used by bin/setup.php)
+  Import/          .xlsx reader and the catalog import (universities and majors, villages)
   routes.php       every URL the API answers
 views/             data.js template and error pages
-config/            app and database settings; nextstep.php (cities, desire types, skills, transport prices)
-database/          schema.sql, nextstep-seed.json (NextStep's universities and majors), transport-seed.json (mock villages and fares)
-bin/               setup.php, import-majors.php, import-villages.php
+config/            app and database settings; nextstep.php (cities, desire types, skills, transport prices, import categories)
+database/          schema.sql; majors.xlsx and villages.xlsx (the catalog); nextstep-seed.json (tawjihi branches, and descriptions of well-known universities and majors); transport-seed.json (city-to-city fares)
+bin/               setup.php, import-catalog.php
 docs/              API reference, technical flows, database diagram
 ```

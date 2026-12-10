@@ -1,5 +1,6 @@
 /*
- * لوحة الإدارة. كل قسم (تخصصات، جامعات، كليات، فروع، قرى، أسعار مواصلات، منح، طلاب) معرّف بإعدادات
+ * لوحة الإدارة. آراء الطلاب لها قائمة خاصة بها (إخفاء وحذف فقط) في آخر الملف.
+ * كل قسم آخر (تخصصات، جامعات، كليات، فروع، قرى، أسعار مواصلات، منح، طلاب) معرّف بإعدادات
  * بسيطة: الرابط في الـ API، حقول النموذج، وأعمدة الجدول. الدالة section() تتولى
  * التحميل والتعديل والحفظ والحذف لكل الأقسام بنفس الطريقة.
  *
@@ -339,6 +340,52 @@
     },
   });
 
+  // ---------- Students' feedback (list only: hide/show and delete, no form) ----------
+
+  const feedback = (function () {
+    const rows = $("feedbackRows");
+    let page = 1;
+
+    async function load(p) {
+      page = p || page;
+      const res = await Api.get("/admin/feedback?page=" + page);
+      rows.innerHTML = res.data.map((f) =>
+        "<tr>" +
+        "<td>" + esc(f.user ? f.user.name : "—") + (f.user ? '<br><span class="muted" dir="ltr">' + esc(f.user.email) + "</span>" : "") + "</td>" +
+        '<td class="testimonial-stars">' + "★".repeat(f.rating) + "☆".repeat(5 - f.rating) + "</td>" +
+        "<td>" + esc(f.message) + "</td>" +
+        "<td>" + esc(new Date(f.updated_at).toLocaleDateString("ar-u-nu-latn")) + "</td>" +
+        "<td>" + (f.is_hidden ? "مخفي" : f.rating >= 4 ? "ظاهر" : "لا يظهر (أقل من 4 نجوم)") + "</td>" +
+        '<td><div class="row-actions">' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-toggle="' + f.id + '" data-hidden="' + (f.is_hidden ? 1 : 0) + '">' + (f.is_hidden ? "إظهار" : "إخفاء") + "</button>" +
+        '<button type="button" class="btn btn-danger btn-sm" data-delete="' + f.id + '">حذف</button>' +
+        "</div></td></tr>"
+      ).join("") || '<tr><td colspan="6" class="muted">لا توجد آراء بعد.</td></tr>';
+      pager($("feedbackPager"), res, load);
+    }
+
+    rows.addEventListener("click", async (e) => {
+      const button = e.target.closest("button");
+      if (!button) return;
+      try {
+        if (button.dataset.toggle) {
+          const hide = button.dataset.hidden !== "1";
+          await Api.put("/admin/feedback/" + button.dataset.toggle, { is_hidden: hide ? 1 : 0 });
+          toast(hide ? "أُخفي الرأي من الصفحة الرئيسية" : "أصبح الرأي ظاهرًا");
+        } else if (button.dataset.delete) {
+          if (!window.confirm("حذف هذا الرأي نهائيًا؟")) return;
+          await Api.del("/admin/feedback/" + button.dataset.delete);
+          toast("تم الحذف");
+        }
+        await load();
+      } catch (err) {
+        toast("تعذّر تنفيذ العملية: " + err.message, true);
+      }
+    });
+
+    return { load };
+  })();
+
   // ---------- Lookups (dropdowns and choice lists) ----------
 
   async function refreshLookups() {
@@ -386,6 +433,6 @@
   });
 
   refreshLookups()
-    .then(() => Promise.all([majors, institutions, faculties, campuses, villages, cityRoutes, scholarships, students].map((s) => s.load(1))))
+    .then(() => Promise.all([majors, institutions, faculties, campuses, villages, cityRoutes, scholarships, students, feedback].map((s) => s.load(1))))
     .catch((e) => toast("تعذّر تحميل البيانات: " + e.message, true));
 })();

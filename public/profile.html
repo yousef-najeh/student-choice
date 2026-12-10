@@ -85,6 +85,30 @@
               </div>
             </div>
           </div>
+
+          <div class="wizard-card feedback-card" id="feedback">
+            <div class="test-card-head">
+              <h2>رأيك في Next Step</h2>
+              <span class="test-done hidden" id="feedbackBadge">شاركت رأيك ✓</span>
+            </div>
+            <p class="muted">
+              قيّم تجربتك واكتب رأيك. يظهر رأيك في الصفحة الرئيسية باسمك الأول فقط، ويمكنك تعديله أو حذفه في أي وقت.
+            </p>
+            <div class="star-input" id="feedbackStars" role="radiogroup" aria-label="التقييم من 1 إلى 5">
+              <button type="button" role="radio" aria-checked="false" data-value="1" aria-label="نجمة واحدة">★</button>
+              <button type="button" role="radio" aria-checked="false" data-value="2" aria-label="نجمتان">★</button>
+              <button type="button" role="radio" aria-checked="false" data-value="3" aria-label="3 نجوم">★</button>
+              <button type="button" role="radio" aria-checked="false" data-value="4" aria-label="4 نجوم">★</button>
+              <button type="button" role="radio" aria-checked="false" data-value="5" aria-label="5 نجوم">★</button>
+            </div>
+            <textarea id="feedbackMessage" rows="4" maxlength="500" placeholder="ما الذي أعجبك في الموقع؟ وما الذي يمكن تحسينه؟" aria-label="رأيك"></textarea>
+            <div class="feedback-count" id="feedbackCount">0 / 500</div>
+            <p class="feedback-status" id="feedbackStatus" role="status" aria-live="polite"></p>
+            <div class="test-actions">
+              <button class="btn btn-primary" id="feedbackSave" type="button">إرسال رأيي</button>
+              <button class="btn btn-ghost hidden" id="feedbackDelete" type="button">حذف رأيي</button>
+            </div>
+          </div>
         </div>
       </section>
     </main>

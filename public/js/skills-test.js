@@ -693,7 +693,7 @@ if (nextButton) {
     if (!answers[current]) {
       if (alertBox) {
         alertBox.textContent =
-          "اختاري إجابة واحدة أولًا حتى نقدر نكمل معك.";
+          "اختر إجابة واحدة أولًا حتى نقدر نكمل معك.";
       }
 
       optionsList?.querySelector(".skills-option")?.focus();

@@ -171,13 +171,15 @@ CREATE TABLE IF NOT EXISTS `majors` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- A major as taught at one university, with that university's own details
--- (all optional; the imported Kadoorie catalog fills them in).
+-- (all optional; filled by the catalog import from database/majors.xlsx).
+-- The credit-hour price is in dinars or shekels, as the university charges.
 CREATE TABLE IF NOT EXISTS `major_offerings` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `major_id` bigint unsigned NOT NULL,
   `institution_id` bigint unsigned NOT NULL,
   `faculty_id` bigint unsigned DEFAULT NULL,
   `credit_hour_price` decimal(8,2) DEFAULT NULL,
+  `price_currency` enum('JOD','ILS') NOT NULL DEFAULT 'JOD',
   `credit_hours` int unsigned DEFAULT NULL,
   `admission_average` decimal(5,2) DEFAULT NULL,
   `admission_link` varchar(255) DEFAULT NULL,
@@ -307,6 +309,23 @@ CREATE TABLE IF NOT EXISTS `city_routes` (
   KEY `city_routes_city_b_id_foreign` (`city_b_id`),
   CONSTRAINT `city_routes_city_a_id_foreign` FOREIGN KEY (`city_a_id`) REFERENCES `cities` (`id`) ON DELETE CASCADE,
   CONSTRAINT `city_routes_city_b_id_foreign` FOREIGN KEY (`city_b_id`) REFERENCES `cities` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- A student's feedback on the site: 1-5 stars and a short text, one per
+-- student (sending again updates it). It shows on the home page right away,
+-- best-rated first, with the student's first name only; an admin can hide it.
+CREATE TABLE IF NOT EXISTS `feedback` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` bigint unsigned NOT NULL,
+  `rating` tinyint unsigned NOT NULL,
+  `message` text NOT NULL,
+  `is_hidden` tinyint(1) NOT NULL DEFAULT 0,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `feedback_user_id_unique` (`user_id`),
+  KEY `feedback_rating_index` (`rating`),
+  CONSTRAINT `feedback_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- How many chat-assistant messages each student sent on each day (UTC), for

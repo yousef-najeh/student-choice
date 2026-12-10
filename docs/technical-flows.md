@@ -9,7 +9,7 @@ Pair it with `database/schema.sql` (the commented source of truth for the data m
 
 - **Plain PHP** (8.1+, via XAMPP) — no framework, no Composer, no dependencies to install. **MySQL** (via XAMPP), accessed through PDO (`src/Core/DB.php`).
 - **Built-in bearer-token auth** (`src/Core/Auth.php`) — stateless, no cookies/sessions for the API. Tokens use the same format Laravel Sanctum did (`<id>|<plaintext>`, only the sha256 stored in `personal_access_tokens`), so tokens issued by the old Laravel app stay valid.
-- **`src/Import/XlsxReader.php`** — a small built-in `.xlsx` reader (only needs zlib + SimpleXML, not even PHP's zip extension) that reads the source spreadsheet for `bin/import-majors.php`.
+- **`src/Import/XlsxReader.php`** — a small built-in `.xlsx` reader (only needs zlib + SimpleXML, not even PHP's zip extension) that reads the catalog spreadsheets for `bin/import-catalog.php`.
 - The **frontend is NextStep's own static pages** (Arabic, right-to-left) in `public/*.html`, with plain JS in `public/js/` and no build step. The only things PHP renders for the browser are `/js/data.js` (the catalog, §3) and the error pages in `views/errors/`.
 
 Every request that isn't a real file under `public/` goes to the front controller `public/index.php` (via `public/.htaccess` on Apache, or as the router script of `php -S localhost:8000 -t public public/index.php`), which loads `src/bootstrap.php` (autoloader, `.env`, helpers) and hands off to `App\Core\App::handle()`. That builds the `Router` (`src/Core/Router.php`) from `src/routes.php` — every route PHP answers is listed there with its full path (`/api/...` is written out, not added automatically). The `.html` pages, CSS and other JS files are served directly by the web server and aren't routed; the exceptions are `/` (redirects to `/index.html`) and `/js/data.js` (generated, there's no such file on disk). `App` also turns any exception into the right response: JSON `{"message": ...}` for `/api/*`, an HTML error page otherwise.
@@ -23,15 +23,15 @@ There are no migration files. `bin/setup.php` does everything, and is safe to ru
 1. Creates the database named in `.env` if it doesn't exist.
 2. Runs `database/schema.sql`. Every statement is `CREATE TABLE IF NOT EXISTS`, so on an existing database it only adds missing tables (e.g. `major_offerings`, `assessments`).
 3. Runs `App\Setup\Migrator` (`src/Setup/Migrator.php`), which upgrades a database from an earlier version in place. Every step checks `information_schema` first, so on a fresh database it does nothing:
-   - adds the new columns: `tawjihi_branches.code`; `institutions.slug/area/city_id/founded/summary/strengths` (plus the `city_id` foreign key); `majors.slug/icon/summary/cost_level/careers/interests/skills`, and their unique keys;
+   - adds the new columns: `tawjihi_branches.code`; `institutions.slug/area/city_id/founded/summary/strengths` (plus the `city_id` foreign key); `majors.slug/icon/summary/cost_level/careers/interests/skills`, and their unique keys; `major_offerings.price_currency`;
    - if `majors` still has the old per-university columns (`institution_id`, `faculty_id`, `credit_hour_price`, `credit_hours`, `admission_average`, `admission_link`), copies every major's values into `major_offerings` (`INSERT IGNORE`, so a half-finished earlier run can be repeated), **merges majors that share a name** (the old model had one row per major *per university*: the lowest id is kept and the others' offerings and branch links are moved onto it, then the duplicates are deleted), and finally drops those columns and their foreign keys.
    - It doesn't touch the old `student_profiles` columns (GPA, branch, budget, photo, ...) or the old `major_campus` / `student_preferred_fields` tables. Nothing reads them any more; they just stay behind in upgraded databases.
-4. Runs `App\Setup\NextStepSeeder` (`src/Setup/NextStepSeeder.php`), which loads NextStep's catalog from `database/nextstep-seed.json` (8 streams, 12 universities, 27 majors). It's **insert-only**:
-   - each stream becomes a `tawjihi_branches` row with its `code` ("scientific"). A branch the Excel import created under the same label, with or without the article ("علمي" / "العلمي"), is merged into the coded one (its major links are moved over);
-   - the cities in `config/nextstep.php` are created (West Bank region) if missing;
-   - a university or major is recognised by its `slug`, or the first time by an identical name (e.g. one the Excel import already created). An existing university only gets its empty columns filled in. A major that already has a slug is left completely alone (the admin owns it now); one matched by name gets its empty columns filled in and NextStep's offerings and branches added.
-5. Runs `App\Setup\TransportSeeder`, which loads the **mock** villages and city-to-city fares from `database/transport-seed.json` (§9). Each of the two tables is only filled while it's empty, so a later run never brings back a row the admin deleted.
-6. Creates the admin account (`admin@student-choice.test` / `password`) if there's no user with that email yet. There's no public admin sign-up; this is the only way to get the first admin.
+4. Runs `App\Setup\NextStepSeeder` (`src/Setup/NextStepSeeder.php`), which is **insert-only**:
+   - each stream in `database/nextstep-seed.json` becomes a `tawjihi_branches` row with its `code` ("scientific"). A branch an older import created under the same label, with or without the article ("علمي" / "العلمي"), is merged into the coded one (its major links are moved over);
+   - the cities in `config/nextstep.php` are created (West Bank region) if missing.
+5. Runs `App\Setup\TransportSeeder`, which loads the **mock** city-to-city fares from `database/transport-seed.json` (§9) while that table is empty, so a later run never brings back a fare the admin deleted.
+6. If there are no institutions yet (a new database), imports the catalog: villages, universities and majors from `database/villages.xlsx` and `database/majors.xlsx` (§6). Later, `php bin/import-catalog.php` loads them again.
+7. Creates the admin account (`admin@student-choice.test` / `password`) if there's no user with that email yet. There's no public admin sign-up; this is the only way to get the first admin.
 
 ---
 
@@ -64,9 +64,9 @@ Request → authenticate (resolve user, 401 if none) → notBanned (403 if banne
 
 ## 2. Data model shape (see `database/schema.sql`)
 
-- **Lookup tables** (`regions`, `cities`, `degree_levels`, `fields_of_study`, `tawjihi_branches`) hold every repeating string exactly once, referenced by foreign key. `fields_of_study` doubles as NextStep's major *category* ("صحة", "هندسة"). `tawjihi_branches.code` is NextStep's stream id ("scientific"); branches added later by an admin or the import have no code.
-- **`majors`** is a major *as a subject* (e.g. "الطب البشري"), which is what a NextStep major card shows: `icon`, `summary`, `study_duration_text`, `min_gpa_to_apply`, `cost_level` (`low`/`medium`/`high`), `careers`/`interests`/`skills` (JSON arrays; interests and skills hold the codes from `config/nextstep.php`), a `field_of_study_id` (category) and a `degree_level_id`. `slug` is NextStep's id for seeded majors, used only so setup doesn't add them twice.
-- **`major_offerings`** is a major *as taught at one university* (`major_id` + `institution_id`, unique pair), with that university's own details, all optional: `faculty_id`, `credit_hour_price`, `credit_hours`, `admission_average`, `admission_link`. The Excel import fills them; NextStep's seeded offerings are empty. The list of offerings is what NextStep calls a major's `universities`.
+- **Lookup tables** (`regions`, `cities`, `degree_levels`, `fields_of_study`, `tawjihi_branches`) hold every repeating string exactly once, referenced by foreign key. `fields_of_study` doubles as NextStep's major *category* (one of the import's ~20 categories, e.g. "الصحة"). `tawjihi_branches.code` is NextStep's stream id ("scientific"); branches added later by an admin have no code.
+- **`majors`** is a major *as a subject* (e.g. "الطب البشري"), which is what a NextStep major card shows: `icon`, `summary`, `study_duration_text`, `min_gpa_to_apply`, `cost_level` (`low`/`medium`/`high`), `careers`/`interests`/`skills` (JSON arrays; interests and skills hold the codes from `config/nextstep.php`), a `field_of_study_id` (category) and a `degree_level_id`. A diploma and a bachelor's with the same name are two majors. `slug` is NextStep's id for its own majors (from before the catalog import).
+- **`major_offerings`** is a major *as taught at one university* (`major_id` + `institution_id`, unique pair), with that university's own details, all optional: `faculty_id`, `credit_hour_price` with its `price_currency` (`JOD` or `ILS`, as the university charges), `credit_hours`, `admission_average`, `admission_link`. The catalog import fills them (§6). The list of offerings is what NextStep calls a major's `universities`.
 - **`institutions`** are universities and colleges: name, type, website, plus the fields NextStep's universities page shows — `area` (`westbank`/`gaza`, the page's filter), `city_id`, `founded`, `summary`, `strengths` (JSON array) — and a `slug` for seeded ones. `campuses` (institution + city) and `faculties` still exist and are managed in the admin panel, but nothing in the catalog or the matching reads campuses; a university's location is its own `city_id`.
 - **`major_tawjihi_branch`**: if a major has **zero** rows here, it's open to every branch. The generated catalog turns "no rows" into the full list of streams (§3), which is how the import's "جميع فروع الثانوية العامة" ends up meaning "everyone" (§6).
 - **`users` vs `student_profiles`**: `users` is auth-only (name/email/password/role/ban state). `student_profiles` is one-to-one with a student user (admins have none) and now only links to scholarships. The student's answers to the guidance test aren't stored on the profile; each saved attempt is a row in `assessments`.
@@ -139,7 +139,7 @@ Desires and skills together are 45% of the score, split 60/40 in favour of desir
 
 `buildReasons()` adds short Arabic explanations (GPA, stream, desires, skills, location). `matchMajors` sorts by score and keeps the **top 6**, which `assess.js` renders as result cards with their universities. Each university also shows the daily round-trip transport cost from the student's village or city (§9), when there's a fare for it.
 
-This is a weighted score, not a filter: a major that doesn't fit the stream is multiplied by 0.2 rather than hidden, so there's always a ranked list. Majors the Excel import adds get their desire types and skills from their field of study (`config/nextstep.php`, `import_fields`); a field that isn't listed there leaves them empty until an admin fills them in.
+This is a weighted score, not a filter: a major that doesn't fit the stream is multiplied by 0.2 rather than hidden, so there's always a ranked list. Imported majors get their desire types and skills from their category (`config/nextstep.php`, `import_fields`), except NextStep's own, which keep their hand-written ones (§6).
 
 ### Saving (`POST /api/assessments`)
 After the results are shown, `setupSaveResult()` reveals the "احفظ النتيجة" button with this payload:
@@ -183,23 +183,24 @@ Every method that takes an `{id}` starts by loading the target with `UserReposit
 
 ---
 
-## 6. Importing the Kadoorie catalog (`php bin/import-majors.php [path]`)
+## 6. Importing the catalog (`php bin/import-catalog.php`)
 
-`bin/import-majors.php` (no path = the bundled `جامعه خضوري.xlsx` in the project root) hands the file to `App\Import\MajorImporter` (`src/Import/MajorImporter.php`), which reads the active sheet (18 fixed columns, A–R, one row per major-at-an-institution) via the built-in `XlsxReader` and checks the header once:
+`bin/import-catalog.php` (also run by `bin/setup.php` on a database with no institutions) calls `App\Import\CatalogImport`, which imports `database/villages.xlsx` first (§9) and then `database/majors.xlsx` with `App\Import\MajorImporter` (`src/Import/MajorImporter.php`). `--majors=` / `--villages=` point at other files.
 
-1. Header sanity check — if columns A–H don't match the expected Arabic headers, the whole import aborts rather than silently importing garbage into the wrong fields.
+The majors sheet has 18 fixed columns, A–R, one row per major at one institution. If columns A–H don't match the expected Arabic headers the import aborts. It's a **replace**: in one transaction, all offerings, branch links, campuses and faculties are deleted and rebuilt, and institutions and majors not in the file are deleted. Existing institutions and majors are matched by name so they keep their ids. Students, assessments and feedback aren't touched; scholarships aren't read from the sheet.
 
-Then, **for every row** (each row in its own DB transaction):
+The sheet is compiled by hand, so each cell is read leniently (Arabic compared loosely by `App\Import\ArabicText`: أ/إ/آ = ا, ة = ه, ى = ي, Arabic-Indic digits):
 
-2. Finds-or-creates the row's region, institution (with its type and website, and `area` = `gaza` if the region cell mentions غزة, else `westbank` — set only when the institution is created), faculty, degree level and field of study by name (`DB::firstOrCreate()`).
-3. **Campuses**: the "city/branch" column sometimes lists more than one city separated by `/` (e.g. `"طولكرم / رام الله"`). Each city becomes a `campuses` row (`institution_id` + `city_id`, unique pair); a city name NextStep already knows is reused, whatever its region. If the institution has no `city_id` yet, it gets the first campus's city (that's the city its NextStep card shows).
-4. **Tawjihi branches**: the column is free text like `"العلمي، الصناعي، الزراعي"` or `"جميع فروع الثانوية العامة"` (= "all branches"). If the cell contains the word "جميع" ("all"), no branches are returned. Otherwise the cell is split on commas and on `" و" + "ال"` (the Arabic "and the—" conjunction glued onto the next word, e.g. `"العلمي والصناعي"`), trailing notes after `+` or `(` are dropped — a best-effort parse of messy natural-language text. Each name is matched with or without the article, preferring NextStep's coded branch ("العلمي" → "علمي"), and created if it doesn't exist.
-5. **Scholarships**: the column is one free-text blob per row like `"2026-2027: أبناء الشهيد 100%؛ الأوائل 100%؛ ..."`. It's split on `؛` (Arabic semicolon) into individual clauses; each clause becomes (or reuses, by exact-text match on the name) one `scholarships` *catalog* row, with any `NN%` in the clause captured as `discount_percentage`. These aren't linked to the major — scholarships belong to students (§2) — the import just seeds the catalog an admin can later assign via `/admin/students/{id}`.
-6. **The major** is found by name (so a major NextStep seeded, or an earlier row of the same major at another university, is reused) or inserted. An existing major only gets the row's degree level, field of study, duration text and minimum GPA where those are still empty — a row never overwrites a value another row, the seed, or an admin set.
-7. **Branches add up**: the row's branches are added to the major (`INSERT IGNORE`), never replaced, so a major listed at several universities accepts the union of their branches. NextStep's own (seeded, `slug` set) majors keep their branches untouched.
-8. **The offering**: the `(major, institution)` row in `major_offerings` is updated or inserted with this row's faculty, `credit_hour_price`, `credit_hours`, `admission_average` and `admission_link`.
+1. **Skipped rows**: no major name or institution, or a graduate degree (ماجستير, دكتوراه, دبلوم التأهيل التربوي). A degree starting with "بكالوريوس" counts as a bachelor's.
+2. **Category** (`fields_of_study`): the free-text study field (column H, else I, else the major's name) is matched against the keyword rules in `config/nextstep.php` `import_categories`, first match wins, giving one of about 20 categories (the majors page filter). Anything unmatched goes to "أخرى".
+3. **Branches**: "جميع", "كافة", "بدون توجيهي", "العاشر" or "حسب فرع" mean every branch; otherwise each of the 8 branches is found by a keyword ("علمي", "ادبي", "تكنولوج"/"معلومات", …). A major accepts the union over its rows, and any row accepting every branch makes it open to all (no rows in `major_tawjihi_branch`).
+4. **Price**: the first number, in shekels when the cell says شيكل/₪, else dinars (a bare number is dinars). Text such as "غير منشور", "مجانية" or a price only in dollars gives no price. Some rows are shifted one column (branches in M, price in N); a non-numeric M with a currency in N is read that way.
+5. **Credit hours**: the first number, if 10–300 (so a year isn't taken). **Averages**: the lowest number 40–100 in the cell (Q = admission average, R = minimum to apply). **Duration**: column P without notes in brackets or after "؛".
+6. **Cities**: each `/`-separated part of the campus column is matched to a city by name, or through a village (`حرم أبو ديس` → أبو ديس → القدس). An institution's city is its most common campus city, else a city in its name, else `import_institution_cities` in the config, else the NextStep seed's.
+7. **Majors**: one per name + degree. NextStep's own majors (by name, in `nextstep-seed.json`) keep their icon, description, careers, desire types and skills; the rest get their category's from `import_fields`. A major's minimum GPA is the lowest over its rows, and its cost level comes from its cheapest price in dinars (shekels ÷ `ils_per_jod`).
+8. **Offerings**: one per major + institution (a repeated pair keeps the first row), with the faculty, price, currency, credit hours, admission average and admission link.
 
-Re-running the import is safe: it refreshes offerings instead of duplicating anything. Majors it adds get an icon, desire types, skills, cost level and a one-line summary derived from the row (study field, price, degree, faculty, credit hours); an admin can change any of them.
+Afterwards, majors with no offering, unused fields of study and degree levels, uncoded tawjihi branches and cities nothing refers to (other than NextStep's 11) are deleted.
 
 ---
 
@@ -251,7 +252,7 @@ How much it costs a student to get from home to a college. It's an estimate show
 - **`city_routes`**: the fare between two cities, the same in both directions. A pair is stored once, smaller city id first (`Admin\CityRouteController` normalises the order and rejects a pair that already exists either way round).
 - **`transport.in_city_fare`** (config, 5): the ride inside a city to a college in that same city.
 
-All fares are one way, in shekels. The seeded villages and fares are **mock data** (`database/transport-seed.json`); replace them through the admin panel or the villages import below.
+All fares are one way, in shekels. The villages come from `database/villages.xlsx` (import below); the city-to-city fares are **mock data** (`database/transport-seed.json`) until corrected in the admin panel.
 
 ### The rule (`getTransportCost` in `views/data.js.php`)
 
@@ -269,8 +270,8 @@ All fares are one way, in shekels. The seeded villages and fares are **mock data
 - **Result cards**: each university pill shows the daily round trip (`total × 2`).
 - **Calculator** (`assess.html`, `public/js/transport.js`): home city, village, college (its city is taken from `UNIVERSITIES`) and days per week → one way, daily round trip, weekly, monthly (4 weeks), plus a line breaking the one-way fare into its legs. `assess.js` opens it pre-filled through `openTransportCalculator(profile)`.
 
-### Importing villages (`php bin/import-villages.php file.xlsx`)
-`App\Import\VillageImporter` reads a sheet with a header row and four columns: القرية, المدينة, المسافة (قريبة / متوسطة / بعيدة), السعر (optional custom price). A village is recognised by city + name, so re-running updates it. A row whose city doesn't exist, whose distance isn't one of the three words, or whose price isn't a number is skipped and listed at the end; cities are never created by the import.
+### Importing villages (part of `php bin/import-catalog.php`)
+`App\Import\VillageImporter` finds its columns by their header: the village (القرية/البلدة), its city (مركز المحافظة, falling back to المحافظة, e.g. "بيت لحم" when the centre is cut short to "بيت"), the distance (تصنيف البُعد: قريبة / متوسطة البعد / بعيدة) and an optional price (تكلفة المواصلات). The older four-column layout (القرية, المدينة, المسافة, السعر) also works. A price equal to the level's price is stored as "use the level's price". A village is recognised by city + name, and the catalog import deletes villages missing from the file. Rows naming the city itself are left out (a student there picks the city), and rows whose city doesn't exist, whose distance isn't one of the three words, whose name ends with "؟" (marked uncertain) or that name a university are skipped and listed at the end; cities are never created by the import.
 
 ---
 
@@ -280,9 +281,10 @@ Two optional tests feed the guidance test. The **skills test** (`skills-test.htm
 
 ### Desire types
 `config/nextstep.php` → `desires`: 10 types (`care`, `teach`, `build`, `digital`, `discover`, `create`, `trade`, `justice`, `words`, `nature`), emitted as `DESIRES` in data.js. Every major has a `desires` JSON list:
-- NextStep's 27 majors: from `database/nextstep-seed.json`;
-- imported majors: from their field of study (`import_fields[...]['desires']`), set by `MajorImporter`;
-- existing databases: `NextStepSeeder::backfillDesires()` fills majors whose `desires` is still `NULL` (seeded ones by slug, the rest by field of study) on `php bin/setup.php`. A list an admin saved, even an empty one, is not `NULL` and is never replaced.
+- NextStep's own majors (found by name in `database/nextstep-seed.json`): their hand-written list;
+- every other major: its category's (`import_fields[...]['desires']`).
+
+Both are set by the catalog import (§6), which overwrites what an admin saved when it runs again.
 
 The older `majors.interests` column and `config('nextstep.interests')` are still there but nothing in the pages or the scoring reads them.
 
@@ -310,9 +312,9 @@ Students only (admins are sent to the admin panel): name, email, scholarships, t
 ## Known limitations / next steps
 
 - **The desires test is a first draft**: the statements, the hobbies and each major's desire types were written for this project, not taken from a validated instrument, and they live in code (`desires-test.js`, the seed file, `config/nextstep.php`) rather than in the admin panel. Only a major's desire types are editable by the admin.
-- **Transport data is mock**: the seeded village levels and city-to-city fares are placeholders, and there are no fares to or from Gaza, so Gaza universities show no estimate.
-- **Matching runs in the browser on the whole catalog**: `/js/data.js` contains every major and university and is regenerated on every page load (`Cache-Control: no-cache`). Fine at NextStep's size (dozens to low hundreds of majors); a much larger catalog would want caching or server-side filtering.
+- **Transport data is partly estimated**: the villages file's distance levels are marked as estimates in the sheet itself, and the city-to-city fares are placeholders.
+- **Matching runs in the browser on the whole catalog**: `/js/data.js` contains every major and university (about 440 KB with the current 642 majors) and is regenerated on every page load (`Cache-Control: no-cache`). A much larger catalog would want caching or server-side filtering.
 - **Saved scores aren't verified**: the server checks that each saved result names a real major and clamps the score, but stores whatever score and reasons the browser sent. They're only shown back to the same student, so this is acceptable for guidance, not for anything official.
-- **Scholarship/branch text parsing is best-effort**: the importer's regex-based splitting of free-text Arabic cells (§6) won't perfectly parse every phrasing. A handful of tawjihi-branch and scholarship rows may need manual cleanup through the admin endpoints after import.
-- **Majors are matched by name** in the importer and the migrator, so two different programs with the same name (e.g. a diploma and a bachelor's) become one major.
+- **Reading the spreadsheet is best-effort**: the import's keyword rules for free-text Arabic cells (§6) handle every phrasing in the current file, but a new phrasing may be read wrongly or left empty. Re-running the import overwrites manual fixes made in the admin panel, so fix the spreadsheet instead.
+- **Scholarships aren't imported**: the sheet's scholarship column is free text that differs per row; the scholarships list is managed in the admin panel.
 - **No rate limiting / throttling** at all — worth adding to `/login` and `/register` specifically before any real deployment.

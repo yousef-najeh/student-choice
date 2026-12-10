@@ -88,7 +88,7 @@
     const university = getUniversity(Number(to.value));
 
     if (!university) {
-      showError("اختاري الجامعة أو الكلية.");
+      showError("اختر الجامعة أو الكلية.");
       return;
     }
 

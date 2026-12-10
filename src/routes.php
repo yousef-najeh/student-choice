@@ -18,6 +18,7 @@ use App\Controllers\AssessmentController;
 use App\Controllers\AuthController;
 use App\Controllers\CatalogController;
 use App\Controllers\ChatController;
+use App\Controllers\FeedbackController;
 use App\Controllers\Lookup;
 use App\Controllers\ScholarshipController;
 use App\Controllers\SupportTicketController;
@@ -45,6 +46,12 @@ return function (Router $r): void {
 
     // --- Chat assistant ---
     $r->post('/api/chat', [ChatController::class, 'send'], $auth);
+
+    // --- Feedback (profile.html sends it; the home page shows the best-rated) ---
+    $r->get('/api/feedback', [FeedbackController::class, 'index']);
+    $r->get('/api/feedback/mine', [FeedbackController::class, 'mine'], $auth);
+    $r->put('/api/feedback/mine', [FeedbackController::class, 'save'], $auth);
+    $r->delete('/api/feedback/mine', [FeedbackController::class, 'destroy'], $auth);
 
     // --- Admin ---
     $resources = [
@@ -85,6 +92,10 @@ return function (Router $r): void {
     $r->post('/api/admin/students/{id}/ban', [Admin\StudentController::class, 'ban'], $admin);
     $r->post('/api/admin/students/{id}/unban', [Admin\StudentController::class, 'unban'], $admin);
 
+    $r->get('/api/admin/feedback', [Admin\FeedbackController::class, 'index'], $admin);
+    $r->put('/api/admin/feedback/{id}', [Admin\FeedbackController::class, 'update'], $admin);
+    $r->delete('/api/admin/feedback/{id}', [Admin\FeedbackController::class, 'destroy'], $admin);
+
     $r->get('/api/admin/support-tickets', [Admin\SupportTicketController::class, 'index'], $admin);
     $r->put('/api/admin/support-tickets/{id}', [Admin\SupportTicketController::class, 'update'], $admin);
 
@@ -93,6 +104,7 @@ return function (Router $r): void {
     $r->get('/api/majors', [CatalogController::class, 'majors']);
     $r->get('/api/majors/{id}', [CatalogController::class, 'major']);
     $r->get('/api/universities', [CatalogController::class, 'universities']);
+    $r->get('/api/stats', [CatalogController::class, 'stats']);
     $r->get('/api/scholarships', [ScholarshipController::class, 'index']);
     $r->get('/api/scholarships/{id}', [ScholarshipController::class, 'show']);
 

@@ -5,21 +5,26 @@
  *   1. creates the database named in .env if it doesn't exist,
  *   2. creates any missing tables from database/schema.sql,
  *   3. upgrades a database from an earlier version (src/Setup/Migrator.php),
- *   4. loads NextStep's universities and majors if they aren't there yet,
- *   5. loads the mock villages and city-to-city fares while those tables are empty,
+ *   4. loads the tawjihi branches, cities and (while that table is empty) the
+ *      city-to-city fares,
+ *   5. on a new database, imports the universities, majors and villages from
+ *      database/majors.xlsx and database/villages.xlsx (later, run
+ *      bin/import-catalog.php to load changed files),
  *   6. creates the admin account if there isn't one with that email yet.
  *
  *   php bin/setup.php
  *
  * There is no public admin sign-up by design; this is the only way to get the
- * first admin. The detailed Kadoorie catalog (prices, credit hours) can be added
- * with bin/import-majors.php.
+ * first admin.
  */
 
 require dirname(__DIR__) . '/src/bootstrap.php';
 
 use App\Core\Auth;
 use App\Core\DB;
+use App\Import\CatalogImport;
+use App\Import\MajorImporter;
+use App\Import\VillageImporter;
 use App\Setup\Migrator;
 use App\Setup\NextStepSeeder;
 use App\Setup\TransportSeeder;
@@ -50,10 +55,22 @@ $log = fn (string $line) => print("$line\n");
 echo "Schema is up to date.\n";
 
 (new NextStepSeeder())->run($log);
-echo "NextStep catalog is loaded.\n";
-
 (new TransportSeeder())->run($log);
-echo "Transport data is loaded.\n";
+
+if ((int) DB::value('SELECT COUNT(*) FROM `institutions`') === 0) {
+    $imported = CatalogImport::run(
+        BASE_PATH . '/' . MajorImporter::DEFAULT_FILE,
+        BASE_PATH . '/' . VillageImporter::DEFAULT_FILE,
+        fn (string $line) => print("  $line\n")
+    );
+    if (! $imported) {
+        fwrite(STDERR, "The catalog import failed. Fix the problem above, then run: php bin/import-catalog.php\n");
+        exit(1);
+    }
+} else {
+    echo "  Universities and majors: already there (run php bin/import-catalog.php to load the spreadsheets again).\n";
+}
+echo "Catalog is loaded.\n";
 
 if (DB::value('SELECT COUNT(*) FROM `users` WHERE `email` = ?', [ADMIN_EMAIL]) > 0) {
     echo 'Admin account ' . ADMIN_EMAIL . " already exists (left unchanged).\n";

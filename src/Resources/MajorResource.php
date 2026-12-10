@@ -34,6 +34,7 @@ final class MajorResource
                 'institution' => $o['institution']['name'] ?? null,
                 'faculty' => $o['faculty']['name'] ?? null,
                 'credit_hour_price' => to_float($o['credit_hour_price']),
+                'price_currency' => $o['price_currency'],
                 'credit_hours' => $o['credit_hours'],
                 'admission_average' => to_float($o['admission_average']),
                 'admission_link' => $o['admission_link'],

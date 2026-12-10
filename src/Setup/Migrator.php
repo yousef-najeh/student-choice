@@ -60,6 +60,9 @@ final class Migrator
             'desires_result' => 'text AFTER `user_id`',
             'skills_result' => 'text AFTER `desires_result`',
         ], $log);
+        $this->addColumns('major_offerings', [
+            'price_currency' => "enum('JOD','ILS') NOT NULL DEFAULT 'JOD' AFTER `credit_hour_price`",
+        ], $log);
     }
 
     private function moveOfferingColumns(callable $log): void
